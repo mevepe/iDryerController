@@ -38,14 +38,16 @@ def create_plot(title, row, col, x_label, y_label, x_units, y_units):
     plot.showGrid(x=True, y=True, alpha=0.5)
     return plot
 
-plot_01 = create_plot("Air, NTC, Setpoint", 0, 0, "time", "values", "mins", None)
-plot_02 = create_plot("PID", 0, 1, "time", "values", "mins", None)
+plot_01 = create_plot("Air", 0, 0, "time", "values", "mins", None)
+plot_11 = create_plot("NTC, Setpoint", 0, 1, "time", "values", "mins", None)
+plot_02 = create_plot("PID", 0, 2, "time", "values", "mins", None)
 plot_03 = create_plot("Errors", 1, 0, "time", "values", "mins", None)
 plot_13 = create_plot("Errors", 1, 1, "time", "values", "mins", None)
 
+curve_air_target_temp = plot_01.plot(pen=pg.mkPen('k', width=3), name="Air target temp")
 curve_air_temp = plot_01.plot(pen=pg.mkPen('r', width=3), name="Air temp")
-curve_setpoint = plot_01.plot(pen=pg.mkPen('k', width=3), name="Setpoint")
-curve_heater_temp = plot_01.plot(pen=pg.mkPen('b', width=3), name="Heater temp")
+curve_setpoint = plot_11.plot(pen=pg.mkPen('k', width=3), name="Setpoint")
+curve_heater_temp = plot_11.plot(pen=pg.mkPen('b', width=3), name="Heater temp")
 
 curve_pid_p_term = plot_02.plot(pen=pg.mkPen('r', width=3), name="pTerm")
 curve_pid_i_term = plot_02.plot(pen=pg.mkPen('b', width=3), name="iTerm")
@@ -66,6 +68,8 @@ def update():
           lines = f.readlines()
           
         lines = lines[1:-1]
+        
+        target_air_temp = 60.0
             
         columns = defaultdict(list)
         first_line = lines[0].strip().replace(":", "").split(" ")
@@ -102,8 +106,9 @@ def update():
           columns["ne"] = np.array(columns["s"]) - np.array(columns["n"])
           
         if (columns["at"]):
-          columns["ae"] = 60.0 - np.array(columns["at"])
+          columns["ae"] = target_air_temp - np.array(columns["at"])
         
+        curve_air_target_temp.setData(columns["t"], [target_air_temp] * len(columns["t"]))
         curve_air_temp.setData(columns["t"], columns["at"])
         curve_setpoint.setData(columns["t"], columns["s"])
         curve_heater_temp.setData(columns["t"], columns["n"])
