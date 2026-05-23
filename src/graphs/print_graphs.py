@@ -38,24 +38,31 @@ def create_plot(title, row, col, x_label, y_label, x_units, y_units):
     plot.showGrid(x=True, y=True, alpha=0.5)
     return plot
 
-plot_01 = create_plot("Air", 0, 0, "time", "values", "mins", None)
-plot_11 = create_plot("NTC, Setpoint", 0, 1, "time", "values", "mins", None)
-plot_02 = create_plot("PID", 0, 2, "time", "values", "mins", None)
-plot_03 = create_plot("Errors", 1, 0, "time", "values", "mins", None)
-plot_13 = create_plot("Errors", 1, 1, "time", "values", "mins", None)
+plot_air_temp = create_plot("Air", 0, 0, "time", "values", "mins", None)
+plot_air_errors = create_plot("Air Errors", 1, 0, "time", "values", "mins", None)
+plot_air_pid = create_plot("Air PID", 0, 2, "time", "values", "mins", None)
 
-curve_air_target_temp = plot_01.plot(pen=pg.mkPen('k', width=3), name="Air target temp")
-curve_air_temp = plot_01.plot(pen=pg.mkPen('r', width=3), name="Air temp")
-curve_setpoint = plot_11.plot(pen=pg.mkPen('k', width=3), name="Setpoint")
-curve_heater_temp = plot_11.plot(pen=pg.mkPen('b', width=3), name="Heater temp")
+plot_heater_temp = create_plot("NTC, Setpoint", 0, 1, "time", "values", "mins", None)
+plot_heater_errors = create_plot("Heater Errors", 1, 1, "time", "values", "mins", None)
+plot_heater_pid = create_plot("Heater PID", 1, 2, "time", "values", "mins", None)
 
-curve_pid_p_term = plot_02.plot(pen=pg.mkPen('r', width=3), name="pTerm")
-curve_pid_i_term = plot_02.plot(pen=pg.mkPen('b', width=3), name="iTerm")
-curve_pid_d_term = plot_02.plot(pen=pg.mkPen('m', width=3), name="dTerm")
-curve_pid_output = plot_02.plot(pen=pg.mkPen('k', width=3), name="Output")
+curve_air_target_temp = plot_air_temp.plot(pen=pg.mkPen('k', width=3), name="Air target temp")
+curve_air_temp = plot_air_temp.plot(pen=pg.mkPen('r', width=3), name="Air temp")
+curve_setpoint = plot_heater_temp.plot(pen=pg.mkPen('k', width=3), name="Setpoint")
+curve_heater_temp = plot_heater_temp.plot(pen=pg.mkPen('b', width=3), name="Heater temp")
 
-curve_errors_air_temp = plot_03.plot(pen=pg.mkPen('r', width=3), name="Air temp error")
-curve_errors_heater_temp = plot_13.plot(pen=pg.mkPen('g', width=3), name="Heater temp error")
+curve_air_pid_p_term = plot_air_pid.plot(pen=pg.mkPen('r', width=3), name="pTerm")
+curve_air_pid_i_term = plot_air_pid.plot(pen=pg.mkPen('b', width=3), name="iTerm")
+curve_air_pid_d_term = plot_air_pid.plot(pen=pg.mkPen('m', width=3), name="dTerm")
+curve_air_pid_output = plot_air_pid.plot(pen=pg.mkPen('k', width=3), name="Output")
+
+curve_heater_pid_p_term = plot_heater_pid.plot(pen=pg.mkPen('r', width=3), name="pTerm")
+curve_heater_pid_i_term = plot_heater_pid.plot(pen=pg.mkPen('b', width=3), name="iTerm")
+curve_heater_pid_d_term = plot_heater_pid.plot(pen=pg.mkPen('m', width=3), name="dTerm")
+curve_heater_pid_output = plot_heater_pid.plot(pen=pg.mkPen('k', width=3), name="Output")
+
+curve_errors_air_temp = plot_air_errors.plot(pen=pg.mkPen('r', width=3), name="Air temp error")
+curve_errors_heater_temp = plot_heater_errors.plot(pen=pg.mkPen('g', width=3), name="Heater temp error")
 
 # curve_autopid_output = plot_03.plot(pen=pg.mkPen('g', width=3), name="Output")
 # curve_autopid_heater_temp = plot_04.plot(pen=pg.mkPen('r', width=3), name="Heater temp")
@@ -69,8 +76,6 @@ def update():
           
         lines = lines[1:-1]
         
-        target_air_temp = 60.0
-            
         columns = defaultdict(list)
         first_line = lines[0].strip().replace(":", "").split(" ")
         columnsCount = len(first_line)
@@ -102,27 +107,23 @@ def update():
         columns["t"] = np.array(columns["t"]) - columns["t"][0]
         columns["t"] = columns["t"] / 1000.0 / 60.0
         
-        if (columns["s"]):
-          columns["ne"] = np.array(columns["s"]) - np.array(columns["n"])
-          
-        if (columns["at"]):
-          columns["ae"] = target_air_temp - np.array(columns["at"])
-        
-        curve_air_target_temp.setData(columns["t"], [target_air_temp] * len(columns["t"]))
+        curve_air_target_temp.setData(columns["t"], columns["st"])
         curve_air_temp.setData(columns["t"], columns["at"])
         curve_setpoint.setData(columns["t"], columns["s"])
         curve_heater_temp.setData(columns["t"], columns["n"])
         
-        curve_pid_p_term.setData(columns["t"], columns["pp"])
-        curve_pid_i_term.setData(columns["t"], columns["pi"])
-        curve_pid_d_term.setData(columns["t"], columns["pd"])
-        curve_pid_output.setData(columns["t"], columns["po"])
+        curve_air_pid_p_term.setData(columns["t"], columns["ap"])
+        curve_air_pid_i_term.setData(columns["t"], columns["ai"])
+        curve_air_pid_d_term.setData(columns["t"], columns["ad"])
+        curve_air_pid_output.setData(columns["t"], columns["ao"])
+        
+        curve_heater_pid_p_term.setData(columns["t"], columns["hp"])
+        curve_heater_pid_i_term.setData(columns["t"], columns["hi"])
+        curve_heater_pid_d_term.setData(columns["t"], columns["hd"])
+        curve_heater_pid_output.setData(columns["t"], columns["ho"])
         
         curve_errors_air_temp.setData(columns["t"], columns["ae"])
-        curve_errors_heater_temp.setData(columns["t"], columns["ne"])
-        
-        # curve_autopid_heater_temp.setData(columns["t"], columns["n"])
-        # curve_autopid_output.setData(columns["t"], columns["o"])
+        curve_errors_heater_temp.setData(columns["t"], columns["he"])
 
     except Exception as e:
         print("read error:", e)

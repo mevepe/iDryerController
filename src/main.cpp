@@ -26,7 +26,7 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 
-#if KASYAK_FINDER && (DRY_AIR_LOGS || DRY_HEATER_LOGS)
+#if KASYAK_FINDER && DRY_LOGS
 #define MAX_SHRINK_MODE 1
 #else
 #define MAX_SHRINK_MODE 0
@@ -722,9 +722,11 @@ void loop()
 
     switch (dryer.state)
     {
+#if MAX_SHRINK_MODE == 0
     case NTC_ERROR:
         ntcErrorFlow();
         break;
+#endif
 
     case MENU:
         menuFlow();
@@ -1289,7 +1291,7 @@ void setPoint()
     {
         calculateHeaterOnDelay(dryer.GetOutput());
 
-#if KASYAK_FINDER && DRY_AIR_LOGS
+#if KASYAK_FINDER && AIR_PID_MANUAL_TUNE
         if (Serial.available())
         {
             auto input = Serial.readStringUntil('\n');
@@ -1316,32 +1318,9 @@ void setPoint()
                 dryer.airPid.Reset();
             }
         }
-
-        Serial.print(" t: ");
-        Serial.print(dryer.data.timestamp);
-        Serial.print(" d: ");
-        Serial.print(dryer.airPid.GetInput(), 2);
-        Serial.print(" at: ");
-        Serial.print(dryer.data.airTempCorrected, 2);
-        Serial.print(" s: ");
-        Serial.print(dryer.GetSetpoint(), 2);
-        Serial.print(" n: ");
-        Serial.print(dryer.data.ntcTemp, 2);
-        Serial.print(" dt: ");
-        Serial.print(dryer.airPid.GetDeltaTime(), 3);
-        Serial.print(" pp: ");
-        Serial.print(dryer.airPid.GetProportionalTerm(), 3);
-        Serial.print(" pi: ");
-        Serial.print(dryer.airPid.GetIntegralTerm(), 3);
-        Serial.print(" pd: ");
-        Serial.print(dryer.airPid.GetDerivativeTerm(), 3);
-        Serial.print(" po: ");
-        Serial.print(dryer.airPid.GetOutput(), 2);
-        Serial.println();
-        Serial.flush();
 #endif
 
-#if KASYAK_FINDER && DRY_HEATER_LOGS
+#if KASYAK_FINDER && HEATER_PID_MANUAL_TUNE
         if (Serial.available())
         {
             auto input = Serial.readStringUntil('\n');
@@ -1377,32 +1356,54 @@ void setPoint()
                 dryer.heaterPid.Reset();
             }
         }
+#endif
 
+#if KASYAK_FINDER && DRY_LOGS
         Serial.print(" t: ");
         Serial.print(dryer.data.timestamp);
-        Serial.print(" d: ");
-        Serial.print(dryer.heaterPid.GetInput(), 2);
+
+        Serial.print(" st: ");
+        Serial.print(dryer.data.setTemp);
         Serial.print(" at: ");
         Serial.print(dryer.data.airTempCorrected, 2);
+
         Serial.print(" s: ");
         Serial.print(dryer.GetSetpoint(), 2);
         Serial.print(" n: ");
         Serial.print(dryer.data.ntcTemp, 2);
-        Serial.print(" dt: ");
-        Serial.print(dryer.heaterPid.GetDeltaTime(), 3);
-        Serial.print(" pp: ");
-        Serial.print(dryer.heaterPid.GetProportionalTerm(), 3);
-        Serial.print(" pi: ");
-        Serial.print(dryer.heaterPid.GetIntegralTerm(), 3);
-        Serial.print(" pd: ");
-        Serial.print(dryer.heaterPid.GetDerivativeTerm(), 3);
-        Serial.print(" po: ");
+        Serial.print(" o: ");
         Serial.print(dryer.GetOutput(), 2);
-        // Serial.print(" an: ");
+
+        Serial.print(" ae: ");
+        Serial.print(dryer.airPid.GetInput(), 2);
+        Serial.print(" adt: ");
+        Serial.print(dryer.airPid.GetDeltaTime(), 3);
+        Serial.print(" ap: ");
+        Serial.print(dryer.airPid.GetProportionalTerm(), 3);
+        Serial.print(" ai: ");
+        Serial.print(dryer.airPid.GetIntegralTerm(), 3);
+        Serial.print(" ad: ");
+        Serial.print(dryer.airPid.GetDerivativeTerm(), 3);
+        Serial.print(" ao: ");
+        Serial.print(dryer.airPid.GetOutput(), 2);
+
+        Serial.print(" he: ");
+        Serial.print(dryer.heaterPid.GetInput(), 2);
+        Serial.print(" hdt: ");
+        Serial.print(dryer.heaterPid.GetDeltaTime(), 3);
+        Serial.print(" hp: ");
+        Serial.print(dryer.heaterPid.GetProportionalTerm(), 3);
+        Serial.print(" hi: ");
+        Serial.print(dryer.heaterPid.GetIntegralTerm(), 3);
+        Serial.print(" hd: ");
+        Serial.print(dryer.heaterPid.GetDerivativeTerm(), 3);
+        Serial.print(" ho: ");
+        Serial.print(dryer.heaterPid.GetOutput(), 2);
+        // Serial.print(" oa: ");
         // Serial.print(heaterOnAngle * math::rd, 2);
-        // Serial.print(" de: ");
+        // Serial.print(" od: ");
         // Serial.print(heaterOnDelayUs);
-        // Serial.print(" ac: ");
+        // Serial.print(" ps: ");
         // Serial.print(zeroImpusePeriodSec, 4);
         // Serial.print(" pt: ");
         // Serial.print(periodTicks);
