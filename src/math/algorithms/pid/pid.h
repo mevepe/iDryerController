@@ -19,6 +19,7 @@ namespace math::algorithms
 
     // state
     bool _outputUpdated = false;
+    bool _resetOccured = false;
 #if KASYAK_FINDER
     float _time = 0;
     float _input = 0;

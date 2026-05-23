@@ -114,7 +114,7 @@ temperature  sensor choice
  ***************************/
 #define DRY_START_THRESHOLD 1.0f // Порог для начала отсчета времени сушки (°C)
 #define CRITICAL_OVERHEAT 5.0f   // Критическая температура (°C)
-#define AIR_PID_KP 1.0f          // Пропорциональная составляющая PID по воздуху
+#define AIR_PID_KP 0.1f          // Пропорциональная составляющая PID по воздуху
 #define AIR_PID_KI 0.01f         // Интегральная составляющая PID по воздуху
 #define AIR_PID_KD 0.0f          // Дифференциальная составляющая PID по воздуху
 
@@ -297,8 +297,8 @@ language, will not be displayed
 #endif
 
 #define KASYAK_FINDER 1
-#define AIR_PID_MANUAL_TUNE 1
-#define HEATER_PID_MANUAL_TUNE 0
+#define AIR_PID_MANUAL_TUNE 0
+#define HEATER_PID_MANUAL_TUNE 1
 #define DRY_LOGS 1
 #define SERVO_LOGS 0
 #define AUTOPID_LOGS 0

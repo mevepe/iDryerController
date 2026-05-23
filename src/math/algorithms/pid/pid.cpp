@@ -105,14 +105,19 @@ namespace math::algorithms
     _time = time;
     _input = value;
 #endif
+
+    if (_resetOccured)
+    {
+      _resetOccured = false;
+      _previousTime = time;
+      _previousInput = value;
+    }
+
     _deltaTime = time - _previousTime;
 
     if (_deltaTime < 0.0f)
     {
       Reset();
-
-      _previousTime = time;
-      _previousInput = value;
 
       return;
     }
@@ -124,9 +129,11 @@ namespace math::algorithms
 
     _proportionalTerm = value * _proportionalGain;
 
-    auto outputIsSaturating = _output != GetOutput();
+    auto saturatedOutput = GetOutput();
+    auto outputIsSaturating = _output != saturatedOutput;
+    auto outputIsSameSignAsInput = math::sign(_output) == math::sign(value);
 
-    if (!outputIsSaturating)
+    if (!(outputIsSaturating && outputIsSameSignAsInput))
     {
       _integralTerm += value * _integralGain * _deltaTime;
     }
@@ -151,6 +158,11 @@ namespace math::algorithms
   void PIDController::Reset()
   {
     _outputUpdated = false;
+    _resetOccured = true;
+#if KASYAK_FINDER
+    _time = 0;
+    _input = 0;
+#endif
     _previousTime = 0;
     _previousInput = 0;
 

@@ -29,6 +29,10 @@ app = QtWidgets.QApplication([])
 win = pg.GraphicsLayoutWidget(show=True)
 win.setWindowTitle("Realtime log plot")
 
+# фиксируем одинаковую ширину колонок
+win.ci.layout.setColumnStretchFactor(0, 1)
+win.ci.layout.setColumnStretchFactor(1, 1)
+
 def create_plot(title, row, col, x_label, y_label, x_units, y_units):
     plot = win.addPlot(title=title, row=row, col=col)
     plot.setLabel('left',  text=y_label, units=y_units)
@@ -40,11 +44,11 @@ def create_plot(title, row, col, x_label, y_label, x_units, y_units):
 
 plot_air_temp = create_plot("Air", 0, 0, "time", "values", "mins", None)
 plot_air_errors = create_plot("Air Errors", 1, 0, "time", "values", "mins", None)
-plot_air_pid = create_plot("Air PID", 0, 2, "time", "values", "mins", None)
+plot_air_pid = create_plot("Air PID", 2, 0, "time", "values", "mins", None)
 
 plot_heater_temp = create_plot("NTC, Setpoint", 0, 1, "time", "values", "mins", None)
 plot_heater_errors = create_plot("Heater Errors", 1, 1, "time", "values", "mins", None)
-plot_heater_pid = create_plot("Heater PID", 1, 2, "time", "values", "mins", None)
+plot_heater_pid = create_plot("Heater PID", 2, 1, "time", "values", "mins", None)
 
 curve_air_target_temp = plot_air_temp.plot(pen=pg.mkPen('k', width=3), name="Air target temp")
 curve_air_temp = plot_air_temp.plot(pen=pg.mkPen('r', width=3), name="Air temp")

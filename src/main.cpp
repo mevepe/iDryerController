@@ -701,6 +701,7 @@ void loop()
 
     interrupts();
 
+#if MAX_SHRINK_MODE == 0
     tmpTemp = (tmpTemp * 9 + analogRead(NTC_PIN)) / 10;
     if (tmpTemp <= ADC_MIN || tmpTemp >= ADC_MAX)
     {
@@ -710,6 +711,7 @@ void loop()
             dryer.state = NTC_ERROR;
         }
     }
+#endif
 
 #if SCALES_MODULE_NUM != 0
     hx711Multi.readMassMulti();
@@ -1328,10 +1330,6 @@ void setPoint()
             auto ptr = input.c_str();
             char *endPtr = nullptr;
 
-            // auto output = static_cast<float>(strtod(ptr, &endPtr));
-            // auto outputParsed = ptr != endPtr;
-            // ptr = endPtr;
-
             auto kp = static_cast<float>(strtod(ptr, &endPtr));
             auto kpParsed = ptr != endPtr;
             ptr = endPtr;
@@ -1342,11 +1340,6 @@ void setPoint()
 
             auto kd = static_cast<float>(strtod(ptr, &endPtr));
             auto kdParsed = ptr != endPtr;
-
-            // if (outputParsed)
-            // {
-            //     dryer.SetOutput(output);
-            // }
 
             if (kpParsed && kiParsed && kdParsed)
             {
