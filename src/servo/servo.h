@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <GyverTimers.h>
 #include "Configuration.h"
+#include "math/math_extensions.h"
 
 enum ServoState
 {
@@ -30,6 +31,9 @@ private:
   uint16_t _openedAngle = 0;
   uint16_t _targetAngle = 0;
 
+  float _currentAngle = 0;
+  float _angularSpeed = 0;
+
   uint16_t _pulseWidth = 0;
 
   ServoState _state = UNKNOWN;
@@ -52,6 +56,8 @@ public:
   void Open();
   
   void Close();
+  
+  void OnMove();
 };
 
 #endif // SERVO_H

@@ -30,6 +30,6 @@ namespace math
 
   float sign(float value)
   {
-    return (value > 0) - (value < 0);
+    return (0 < value) - (value < 0);
   }
 }

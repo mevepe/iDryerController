@@ -50,6 +50,9 @@ plot_heater_temp = create_plot("NTC, Setpoint", 0, 1, "time", "values", "mins", 
 plot_heater_errors = create_plot("Heater Errors", 1, 1, "time", "values", "mins", None)
 plot_heater_pid = create_plot("Heater PID", 2, 1, "time", "values", "mins", None)
 
+plot_air_pid.setYRange(-1.2, 1.2)
+plot_heater_pid.setYRange(-1.2, 1.2)
+
 curve_air_target_temp = plot_air_temp.plot(pen=pg.mkPen('k', width=3), name="Air target temp")
 curve_air_temp = plot_air_temp.plot(pen=pg.mkPen('r', width=3), name="Air temp")
 curve_setpoint = plot_heater_temp.plot(pen=pg.mkPen('k', width=3), name="Setpoint")

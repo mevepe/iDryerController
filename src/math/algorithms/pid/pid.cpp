@@ -133,7 +133,7 @@ namespace math::algorithms
     auto outputIsSaturating = _output != saturatedOutput;
     auto outputIsSameSignAsInput = math::sign(_output) == math::sign(value);
 
-    if (!(outputIsSaturating && outputIsSameSignAsInput))
+    if (!outputIsSaturating || (outputIsSaturating && !outputIsSameSignAsInput))
     {
       _integralTerm += value * _integralGain * _deltaTime;
     }

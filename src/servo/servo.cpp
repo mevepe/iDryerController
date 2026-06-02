@@ -24,7 +24,9 @@ void Servo::Set(uint16_t closedDuration, uint16_t openedDuration, uint16_t opene
 
 void Servo::Update()
 {
-  _currentTimeMs = millis();
+  auto currentTimeMs = millis();
+  auto deltaTime = (currentTimeMs - _currentTimeMs) / static_cast<float>(math::msCountInSec);
+  _currentTimeMs = currentTimeMs;
 
   if (_state == UNKNOWN)
   {
@@ -33,7 +35,8 @@ void Servo::Update()
 
   if (_state == MOVE)
   {
-    _pulseWidth = map(_targetAngle, 0, 180, SERVO_MIN_PULSE, SERVO_MAX_PULSE);
+    _pulseWidth = static_cast<uint16_t>(math::map_to_range_with_clamp(_targetAngle, 0, SERVO_MAX_ANGLE, SERVO_MIN_PULSE, SERVO_MAX_PULSE));
+    _currentAngle += _angularSpeed * deltaTime;
 
     if (_nextMoveTimeMs < _currentTimeMs)
     {
@@ -94,13 +97,22 @@ void Servo::Autotoggle()
 void Servo::Open()
 {
   _targetAngle = _openedAngle;
-  _state = MOVE;
-  _nextMoveTimeMs = millis() + _moveDuration;
+  _currentAngle = _closedAngle;
+
+  OnMove();
 }
 
 void Servo::Close()
 {
   _targetAngle = _closedAngle;
+  _currentAngle = _openedAngle;
+  
+  OnMove();
+}
+
+void Servo::OnMove()
+{
+  _angularSpeed = (_targetAngle - _currentAngle) / SERVO_TRANSITION_DURATION_S;
   _state = MOVE;
   _nextMoveTimeMs = millis() + _moveDuration;
 }

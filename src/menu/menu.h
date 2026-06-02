@@ -243,20 +243,20 @@ uint16_t menuVal[] EEMEM = {
     0,                       // id: 21
     0,                       // id: 22
     0,                       // id: 23
-    9,                       // id: 24 Kp div100 (DEF_PID_KP_DIV)
+    3,                       // id: 24 Kp div100 (DEF_PID_KP_DIV)
     8,                       // id: 25 Ki div10000 (DEF_PID_KI_DIV)
-    25,                      // id: 26 Kd div100 (DEF_PID_KD_DIV)
+    100,                     // id: 26 Kd div100 (DEF_PID_KD_DIV)
     333,                     // id: 27 Kf div1000 (DEF_PID_KF_DIV)
     333,                     // id: 28 min pid delta time div1000 (DEF_MIN_PID_DELTA_TIME_MS_DIV)
     0,                       // id: 29 autopid
     65,                      // id: 30 autopid temp
     0,                       // id: 31 autopid start
     100,                     // id: 32 airflow
-    0,                       // id: 33 delta
+    20,                      // id: 33 delta
     0,                       // id: 34
     10,                      // id: 35 servo close duration
     1,                       // id: 36 servo open duration
-    55,                      // id: 37 servo open angle
+    45,                      // id: 37 servo open angle
     0,                       // id: 38
 #if SCALES_MODULE_NUM > 0
     0, // id: 39
