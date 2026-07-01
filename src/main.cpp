@@ -156,7 +156,7 @@ struct subMenu
 
 subMenu subMenuM;
 
-thermistor ntc(NTC_PIN, 0);
+thermistor ntc;
 
 #ifdef SENSOR_SHT31
 SHT31 sht;
@@ -287,11 +287,7 @@ void WDT_DISABLE();
 float optional_round(float value);
 void smart_delay(uint16_t time_ms);
 
-#ifdef SENSOR_BME280
-iDryer dryer(ntc, bme);
-#else
-iDryer dryer(ntc, sht);
-#endif
+iDryer dryer;
 
 volatile uint16_t timer2OverflowCount = 0;
 volatile uint16_t lastCapture = 0;
@@ -527,6 +523,14 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
 void setup()
 {
     WDT_DISABLE();
+
+    ntc.init(NTC_PIN, 0);
+
+#ifdef SENSOR_BME280
+    dryer.Init(&ntc, &bme);
+#else
+    dryer.Init(&ntc, &sht);
+#endif
 
 #if KASYAK_FINDER
     Serial.begin(9600);

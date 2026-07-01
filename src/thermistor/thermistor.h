@@ -5,7 +5,8 @@
 class thermistor
 {
   public:
-    thermistor(int pin, int sensorNumber);
+    thermistor();
+    void init(int pin, int sensorNumber);
     float analog2temp();
     float analog2tempEADC(int adcValue);
   private:

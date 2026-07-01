@@ -65,11 +65,13 @@ private:
 
   bool _overrideOutput = false;
 
-  thermistor &_heaterTempSensor;
-  AirTempSensor &_airTempSensor;
+  thermistor* _heaterTempSensor;
+  AirTempSensor* _airTempSensor;
 
 public:
-  iDryer(thermistor &heaterTempSensor, AirTempSensor &airTempSensor);
+  iDryer();
+
+  void Init(thermistor* heaterTempSensor, AirTempSensor* airTempSensor);
 
   float GetSetpoint() const;
 

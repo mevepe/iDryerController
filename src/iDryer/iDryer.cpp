@@ -1,10 +1,16 @@
 #include "iDryer.h"
 
-iDryer::iDryer(thermistor &heaterTempSensor, AirTempSensor &airTempSensor) : _heaterTempSensor(heaterTempSensor), _airTempSensor(airTempSensor)
+iDryer::iDryer()
 {
   airPid.SetProportionalGain(AIR_PID_KP);
   airPid.SetIntegralGain(AIR_PID_KI);
   airPid.SetDerivativeGain(AIR_PID_KD);
+}
+
+void iDryer::Init(thermistor *heaterTempSensor, AirTempSensor *airTempSensor)
+{
+  _heaterTempSensor = heaterTempSensor;
+  _airTempSensor = airTempSensor;
 }
 
 float iDryer::GetSetpoint() const
@@ -42,20 +48,20 @@ void iDryer::Reset()
 bool iDryer::UpdateData()
 {
   data.timestamp = millis();
-  data.ntcTemp = (_heaterTempSensor.analog2temp() + data.ntcTemp) / 2.0f;
+  data.ntcTemp = (_heaterTempSensor->analog2temp() + data.ntcTemp) / 2.0f;
 
 #ifdef SENSOR_SHT31
-  if (_airTempSensor.dataReady())
+  if (_airTempSensor->dataReady())
   {
-    _airTempSensor.read();
-    data.airTemp = (_airTempSensor.getTemperature() + data.airTemp) / 2.0f;
-    data.airHumidity = (_airTempSensor.getHumidity() + data.airHumidity) / 2.0f;
+    _airTempSensor->read();
+    data.airTemp = (_airTempSensor->getTemperature() + data.airTemp) / 2.0f;
+    data.airHumidity = (_airTempSensor->getHumidity() + data.airHumidity) / 2.0f;
   }
 #endif
 
 #ifdef SENSOR_BME280
-  data.airTemp = (_airTempSensor.readTemperature() + data.airTemp) / 2.0f;
-  data.airHumidity = (_airTempSensor.readHumidity() + data.airHumidity) / 2.0f;
+  data.airTemp = (_airTempSensor->readTemperature() + data.airTemp) / 2.0f;
+  data.airHumidity = (_airTempSensor->readHumidity() + data.airHumidity) / 2.0f;
 #endif
 
   data.airTempCorrected = data.airTemp;
