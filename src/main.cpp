@@ -1460,9 +1460,9 @@ void ntcErrorFlow()
     do
     {
         drawLine(printMenuItem(DefText::ERROR), 1, true);
-        drawLine(printMenuItem(DefText::CHECK), 2, true);
-        drawLine(printMenuItem(DefText::THERMISTOR), 3, true);
-        drawLine(printMenuItem(DefText::OVERLOAD), 4, true);
+        drawLine(printMenuItem(DefText::CHECK), 2, false);
+        drawLine(printMenuItem(DefText::THERMISTOR), 3, false);
+        drawLine(printMenuItem(DefText::OVERLOAD), 4, false);
     } while (oled.nextPage());
 
     while (digitalRead(encBut))
