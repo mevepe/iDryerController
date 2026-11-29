@@ -295,14 +295,22 @@ language, will not be displayed
 #define SENSOR_SHT31
 #endif
 
-#define ENABLE_REMOTE_LOGS 0
+#define ENABLE_REMOTE_LOGS 1
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
-#define DRY_LOGS 1
+#define DRY_LOGS 0
 #define SERVO_LOGS 1
 #define AUTOPID_LOGS 0
 
-#if SCALES_MODULE_NUM != 0
+#if ENABLE_REMOTE_LOGS == 0
+#define STORAGE_MODE_ENABLED 1
+#define AUTOPID_MODE_ENABLED 1
+#else
+#define STORAGE_MODE_ENABLED 0
+#define AUTOPID_MODE_ENABLED 0
+#endif
+
+#if SCALES_MODULE_NUM != 0 && ENABLE_REMOTE_LOGS == 0
 #define SCALES_MODULE_ENABLED 1
 #else
 #define SCALES_MODULE_ENABLED 0

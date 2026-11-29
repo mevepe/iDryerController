@@ -945,6 +945,7 @@ void dryStart()
 
 void storageStart()
 {
+#if STORAGE_MODE_ENABLED
     WDT(WDTO_4S, 11);
     oldTimer = 0;
     scaleTimer = millis();
@@ -960,10 +961,14 @@ void storageStart()
     dryer.data.setHumidity = readMenuValue(menuItems, menuId(DefMenu::STORAGE_HUMIDITY));
 
     WDT_DISABLE();
+#else
+    menuStart();
+#endif
 }
 
 void autoPidStart()
 {
+#if AUTOPID_MODE_ENABLED
     WDT(WDTO_500MS, 12);
 
     updateIDryerData();
@@ -975,6 +980,9 @@ void autoPidStart()
     fanON(dryer.data.setFan);
 
     WDT_DISABLE();
+#else
+    menuStart();
+#endif
 }
 
 void updateIDryerData()
@@ -1536,6 +1544,7 @@ void dryFlow()
 
 void storageFlow()
 {
+#if STORAGE_MODE_ENABLED
     WDT(WDTO_4S, 24);
     getData();
     setPoint();
@@ -1590,10 +1599,12 @@ void storageFlow()
     }
 
     WDT_DISABLE();
+#endif
 }
 
 void autoPidFlow()
 {
+#if AUTOPID_MODE_ENABLED
     constexpr auto ntcUpdateInterval = (uint32_t)(0.005f * math::usCountInSec);
 
     auto minOutput = dryer.heaterPid.GetMinOutput();
@@ -1720,6 +1731,7 @@ void autoPidFlow()
     subMenuM.position = 0;
     memset(subMenuM.membersID, 0, sizeof(subMenuM.membersID) / sizeof(subMenuM.membersID[0]));
     dryer.state = MENU;
+#endif
 }
 
 uint16_t optional_round(float value)
