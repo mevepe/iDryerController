@@ -305,7 +305,7 @@ constexpr auto getMenuValueBegin = [](uint8_t menuValueSize)
     return static_cast<uint8_t>(menuMaxWidth - (menuValueSize - uint8_t(1)) * menuLetterWidth);
 };
 
-volatile uint16_t menuLineIndex = 0;
+volatile uint8_t menuLineIndex = 0;
 
 Servo servo;
 
@@ -1262,7 +1262,7 @@ void drawElement(const char *text, uint16_t leftData, uint16_t rightData)
 void drawEditableElement(const char *text, uint16_t data, bool noValue, bool isActive, bool editMode)
 {
     constexpr uint8_t menuValueSize = 4;
-    char val[menuValueSize];
+    char val[menuValueSize] = {};
     constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
 
     drawLine(text, menuLineIndex, false, false, 0);
@@ -1270,8 +1270,9 @@ void drawEditableElement(const char *text, uint16_t data, bool noValue, bool isA
     if (!noValue)
     {
         snprintf(val, sizeof(val), "%03hu", data);
-        drawLine(val, menuLineIndex, isActive, false, menuValueBegin, editMode ? menuValueBegin : 0);
     }
+
+    drawLine(val, menuLineIndex, isActive, false, menuValueBegin, editMode ? menuValueBegin : 0);
 
     menuLineIndex++;
 }
