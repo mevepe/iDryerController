@@ -48,7 +48,7 @@ PCB - https://oshwlab.com/svet_team/idryer
 0 - русский
 1 - english
  ********************/
-#define LANG 1
+#define LANG 0
 
 /**********************
 Sound notification when the heater is switched on
