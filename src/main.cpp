@@ -577,7 +577,7 @@ void setup()
             {
                 if (errorCode & (1UL << i))
                 {
-                    drawEditableElement("", i, false, false, true);
+                    drawEditableElement("", i, false, true, true);
                 }
             }
         } while (oled.nextPage());
@@ -1279,7 +1279,7 @@ void drawEditableElement(const char *text, uint16_t data, bool noValue, bool isA
         snprintf(val, sizeof(val), "%03hu", data);
     }
 
-    drawLine(val, menuLineIndex, isActive || editMode, false, menuValueBegin, editMode ? menuValueBegin : 0);
+    drawLine(val, menuLineIndex, isActive, false, menuValueBegin, editMode ? menuValueBegin : 0);
 
     menuLineIndex++;
 }
@@ -1807,7 +1807,7 @@ void setSpool(uint8_t spool)
             drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
             drawEditableElement(printMenuItem(DefText::REMOVE), 0, true);
             drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true);
-            drawEditableElement("", 5 - i, false, false, true);
+            drawEditableElement("", 5 - i, false, true, true);
         } while (oled.nextPage());
 
         smart_delay(800);
@@ -1832,7 +1832,7 @@ void setSpool(uint8_t spool)
             drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
             drawEditableElement(printMenuItem(DefText::PUT), 0, true);
             drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true); // TODO: DefText::WEIGHT 1000 DefText::GRAM
-            drawEditableElement("", 10 - i, false, false, true);
+            drawEditableElement("", 10 - i, false, true, true);
         } while (oled.nextPage());
 
         smart_delay(800);
@@ -1886,7 +1886,7 @@ void scaleShow()
     {
         auto coilMass = optional_round(hx711Multi.getMassMulti(sensorId));
         auto coilThreshold = coilMass < FILAMENT_SENSOR_MASS;
-        drawEditableElement(printMenuItem(scaleId), coilMass, false, false, coilThreshold);
+        drawEditableElement(printMenuItem(scaleId), coilMass, false, coilThreshold, coilThreshold);
     };
 
     oled.firstPage();
