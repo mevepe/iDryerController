@@ -296,7 +296,7 @@ volatile uint16_t zeroImpulseCount = 0;
 volatile uint16_t heaterOnDelayUs = 0;
 volatile bool turnHeaterOn = false;
 volatile uint16_t servoOnDurationUs = 0;
-float zeroImpusePeriodSec = 0;
+float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
 
 Servo servo;
@@ -701,7 +701,7 @@ void loop()
 
     servoOnDurationUs = servo.GetPulseWidth();
 
-    zeroImpusePeriodSec = (zeroImpusePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
+    zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
 
     interrupts();
 
@@ -1401,7 +1401,7 @@ void setPoint()
         // Serial.print(" od: ");
         // Serial.print(heaterOnDelayUs);
         // Serial.print(" ps: ");
-        // Serial.print(zeroImpusePeriodSec, 4);
+        // Serial.print(zeroImpulsePeriodSec, 4);
         // Serial.print(" pt: ");
         // Serial.print(periodTicks);
         Serial.println();
@@ -1414,9 +1414,9 @@ void calculateHeaterOnDelay(float output)
 {
     heaterOnAngle = math::pi * (1.0f - sqrtf(output)); // Преобразуем выход PID в угол для фазового управления
 
-    auto delay = zeroImpusePeriodSec * heaterOnAngle / math::pi;                                 // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
+    auto delay = zeroImpulsePeriodSec * heaterOnAngle / math::pi;                                 // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
     constexpr auto minDelay = static_cast<float>(HEATER_IMPULSE_OFFSET_US) / math::usCountInSec; // Минимальная задержка
-    auto maxDelay = zeroImpusePeriodSec - minDelay;                                              // Максимальная задержка
+    auto maxDelay = zeroImpulsePeriodSec - minDelay;                                              // Максимальная задержка
 
     heaterOnDelayUs = static_cast<uint16_t>(math::clamp(delay, minDelay, maxDelay) * math::usCountInSec); // Вычисляем задержку включения нагревателя в микросекундах
 }
