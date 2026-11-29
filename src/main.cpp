@@ -122,8 +122,6 @@ unsigned long oldTimer = 0;
 unsigned long scaleTimer = 0;
 boolean isScaleShow = true;
 
-char serviceString[30];
-
 enum levelV
 {
     NOTHING,
@@ -264,7 +262,10 @@ void calculateHeaterOnDelay(float output);
 void screenUpdate();
 void drawHeader(const char *heading, uint16_t data);
 void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData);
+void drawHeader(const char *heading, bool center = true);
+void drawElement(const char *text, uint16_t data);
 void drawElement(const char *text, uint16_t leftData, uint16_t rightData);
+void drawElement(const char *text, bool center = true);
 void drawEditableElement(const char *text, uint16_t data, bool noValue = false, bool isActive = false, bool editMode = false);
 void resetMenuLineIndex();
 void drawLine(const char *text, int lineIndex, bool background = false, bool center = true, int x = 0, int backgroundX = 0);
@@ -539,9 +540,10 @@ void setup()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(DefText::AYRA), 1);
-        drawLine(printMenuItem(DefText::VERSION), 2);
-        drawLine(printMenuItem(DefText::VER), 3);
+        drawHeader(printMenuItem(DefText::AYRA));
+        drawElement("");
+        drawElement(printMenuItem(DefText::VERSION));
+        drawElement(printMenuItem(DefText::VER));
     } while (oled.nextPage());
 
     smart_delay(3000);
@@ -567,18 +569,13 @@ void setup()
 
         do
         {
-            drawLine(printMenuItem(DefText::ERROR), 1, true);
+            drawHeader(printMenuItem(DefText::ERROR));
 
-            uint8_t charCounter = 0;
             for (uint8_t i = 0; i < sizeof(errorCode) * 8; i++)
             {
-                if (errorCode & (1U << i))
+                if (errorCode & (1UL << i))
                 {
-                    snprintf(serviceString, sizeof(serviceString), "%2d", i);
-                    drawLine(serviceString, charCounter / 4 + 2, true, false, (charCounter * 32) % 128 + 4);
-                    if (charCounter % 5 == 0)
-                        snprintf(serviceString, sizeof(serviceString), "%s", "");
-                    charCounter++;
+                    drawEditableElement("", i, false, false, true);
                 }
             }
         } while (oled.nextPage());
@@ -647,9 +644,10 @@ void setup()
     TIMSK2 |= (1 << TOIE2);                             // Разрешаем прерывание по переполнению для таймера 2
     attachInterrupt(INT_NUM, on_zero_crossing, RISING); // Подключаем прерывание для пересечения нуля
 
-#ifdef PWM_TEST
+#if PWM_TEST
     pwm_test();
 #endif
+
 #if SCALES_MODULE_ENABLED
     hx711Multi.begin(128);
 #endif
@@ -1034,18 +1032,17 @@ void WDT_DISABLE()
 
 void setError(uint8_t errorCode)
 {
-    auto wdtError = readError();
+    auto errors = readError();
 
     if (errorCode != 0)
     {
-        wdtError |= (1U << errorCode);
+        errors |= (1UL << errorCode);
     }
     else
     {
-        wdtError = 0;
+        errors = 0;
     }
-
-    eeprom_write_dword(&ERROR_CODE, wdtError);
+    eeprom_update_dword(&ERROR_CODE, errors);
 }
 
 uint32_t readError()
@@ -1091,7 +1088,7 @@ void fanON(int percent)
 void pwm_test()
 {
     uint16_t frequency = 0;
-    for (uint8_t i = 0; i < 11; i++)
+    for (uint8_t i = 6; i < 11; i++)
     {
         switch (i)
         {
@@ -1164,10 +1161,9 @@ void pwm_test()
             oled.firstPage();
             do
             {
-                snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(DefText::FREQUENCY), frequency);
-                drawLine(serviceString, 2);
-                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(DefMenu::SETTINGS_BLOWING), k);
-                drawLine(serviceString, 3);
+                drawHeader("PWM TEST", true);
+                drawElement(printMenuItem(DefText::FREQUENCY), frequency);
+                drawElement(printMenuItem(DefMenu::SETTINGS_BLOWING), uint16_t(k));
             } while (oled.nextPage());
             smart_delay(3000);
             k -= 10;
@@ -1208,15 +1204,10 @@ void drawHeader(const char *heading, uint16_t data)
     char val[menuValueSize];
     constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
 
-    resetMenuLineIndex();
-
-    drawLine(heading, menuLineIndex, false, false);
     snprintf(val, sizeof(val), "%03hu", data);
-    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+    drawLine(val, 1, false, false, menuValueBegin);
 
-    oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
-
-    menuLineIndex++;
+    drawHeader(heading, false);
 }
 
 void drawHeader(const char *heading, uint16_t rightData1, uint16_t rightData2)
@@ -1225,15 +1216,33 @@ void drawHeader(const char *heading, uint16_t rightData1, uint16_t rightData2)
     char val[menuValueSize];
     constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
 
+    snprintf(val, sizeof(val), "%03hu/%03hu", rightData1, rightData2);
+    drawLine(val, 1, false, false, menuValueBegin);
+
+    drawHeader(heading, false);
+}
+
+void drawHeader(const char *heading, bool center)
+{
     resetMenuLineIndex();
 
-    drawLine(heading, menuLineIndex, false, false);
-    snprintf(val, sizeof(val), "%03hu/%03hu", rightData1, rightData2);
-    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+    drawLine(heading, menuLineIndex, false, center);
 
     oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
 
     menuLineIndex++;
+}
+
+void drawElement(const char *text, uint16_t data)
+{
+    constexpr uint8_t menuValueSize = 7;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    snprintf(val, sizeof(val), "%6hu", data);
+    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    drawElement(text, false);
 }
 
 void drawElement(const char *text, uint16_t leftData, uint16_t rightData)
@@ -1242,9 +1251,15 @@ void drawElement(const char *text, uint16_t leftData, uint16_t rightData)
     char val[menuValueSize];
     constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
 
-    drawLine(text, menuLineIndex, false, false, 0);
     snprintf(val, sizeof(val), "%03hu/%03hu", leftData, rightData);
     drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    drawElement(text, false);
+}
+
+void drawElement(const char *text, bool center)
+{
+    drawLine(text, menuLineIndex, false, center, 0);
 
     menuLineIndex++;
 }
@@ -1459,10 +1474,10 @@ void ntcErrorFlow()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(DefText::ERROR), 1, true);
-        drawLine(printMenuItem(DefText::CHECK), 2, false);
-        drawLine(printMenuItem(DefText::THERMISTOR), 3, false);
-        drawLine(printMenuItem(DefText::OVERLOAD), 4, false);
+        drawHeader(printMenuItem(DefText::ERROR));
+        drawEditableElement(printMenuItem(DefText::CHECK), 0, true);
+        drawEditableElement(printMenuItem(DefText::THERMISTOR), 0, true);
+        drawEditableElement(printMenuItem(DefText::OVERLOAD), 0, true);
     } while (oled.nextPage());
 
     while (digitalRead(encBut))
@@ -1787,7 +1802,7 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+            drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
             drawEditableElement(printMenuItem(DefText::REMOVE), 0, true);
             drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true);
             drawEditableElement("", 5 - i, false, false, true);
@@ -1799,7 +1814,7 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+        drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
         drawEditableElement(printMenuItem(DefText::SETUP), 0, true);
     } while (oled.nextPage());
 
@@ -1812,7 +1827,7 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+            drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
             drawEditableElement(printMenuItem(DefText::PUT), 0, true);
             drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true); // TODO: DefText::WEIGHT 1000 DefText::GRAM
             drawEditableElement("", 10 - i, false, false, true);
@@ -1824,7 +1839,7 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+        drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1));
         drawEditableElement(printMenuItem(DefText::SETUP), 0, true);
     } while (oled.nextPage());
 
@@ -1973,7 +1988,7 @@ void calibration()
     // Греем
     while (dryer.data.ntcTemp < 115 && dryer.data.airTemp < 110)
     {
-        WDT(WDTO_250MS, 32);
+        WDT(WDTO_250MS, 18);
         dryer.UpdateData();
         WDT_DISABLE();
     }
@@ -1983,7 +1998,7 @@ void calibration()
     // Калибруем
     while (dryer.data.airTemp > 45)
     {
-        WDT(WDTO_8S, 33);
+        WDT(WDTO_8S, 19);
 
         dryer.UpdateData();
         uint8_t temp = (uint8_t)dryer.data.ntcTemp;

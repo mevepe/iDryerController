@@ -23,7 +23,8 @@
 15 void setError(uint8_t errorCode);
 16 void displayPrint(struct subMenu *subMenu);
 17 void displayPrintMode();
-18 // PID TUNING;
+18 // Calibration heating
+19 // Calibration cooling
 20 void scaleShow();
 21
 22 void menuFlow();
@@ -231,7 +232,7 @@ FAN PWM frequency
 Temporarily uncomment to perform a
 test at the specified PWM frequency
  *************************/
-// #define PWM_TEST
+#define PWM_TEST 0
 
 /**********************
 SERVO
