@@ -1,29 +1,29 @@
 #include <Arduino.h>
 #include "version.h"
 
-const char PROGMEM s0[]  = "FIRMWARE";
-const char PROGMEM s1[]  = "IDRYER";
-const char PROGMEM s2[]  = "VERSION";
+const char PROGMEM s0[] = "FIRMWARE";
+const char PROGMEM s1[] = "IDRYER";
+const char PROGMEM s2[] = "VERSION";
 // const char PROGMEM s3[]  = "0.1.0";
-const char PROGMEM s4[]  = "COOLING";
-const char PROGMEM s5[]  = "SAVED";
-const char PROGMEM s6[]  = "AIR";
-const char PROGMEM s7[]  = "HEATER";
-const char PROGMEM s8[]  = "HUMIDITY";
-const char PROGMEM s9[]  = "ERROR";
-const char PROGMEM s10[]  = "CHECK";
-const char PROGMEM s11[]  = "THERMISTOR";
-const char PROGMEM s12[]  = "REBOOT";
-const char PROGMEM s13[]  = "REMOVE";
-const char PROGMEM s14[]  = "SPOOL";
-const char PROGMEM s15[]  = "SETUP";
-const char PROGMEM s16[]  = "PUT";
-const char PROGMEM s17[]  = "WEIGHT";
-const char PROGMEM s18[]  = "G";
-const char PROGMEM s19[]  = "C";
-const char PROGMEM s20[]  = "FLASH";
-const char PROGMEM s21[]  = "PART 2";
-const char PROGMEM s22[]  = "FREQUENCY";
+const char PROGMEM s4[] = "COOLING";
+const char PROGMEM s5[] = "SAVED";
+const char PROGMEM s6[] = "AIR";
+const char PROGMEM s7[] = "HEATER";
+const char PROGMEM s8[] = "HUMIDITY";
+const char PROGMEM s9[] = "ERROR";
+const char PROGMEM s10[] = "CHECK";
+const char PROGMEM s11[] = "THERMISTOR";
+const char PROGMEM s12[] = "REBOOT";
+const char PROGMEM s13[] = "REMOVE";
+const char PROGMEM s14[] = "SPOOL";
+const char PROGMEM s15[] = "SETUP";
+const char PROGMEM s16[] = "PUT";
+const char PROGMEM s17[] = "WEIGHT";
+const char PROGMEM s18[] = "G";
+const char PROGMEM s19[] = "C";
+const char PROGMEM s20[] = "FLASH";
+const char PROGMEM s21[] = "PART 2";
+const char PROGMEM s22[] = "FREQUENCY";
 
 const char i0[] PROGMEM = "MENU";
 const char i1[] PROGMEM = "DRYING";
@@ -63,26 +63,21 @@ const char i33[] PROGMEM = "SERVO";
 const char i34[] PROGMEM = "CLOSED";
 const char i35[] PROGMEM = "OPEN";
 const char i36[] PROGMEM = "CORNER";
-const char i37[] PROGMEM = "TEST";
-const char i38[] PROGMEM = "SAVE";
+const char i37[] PROGMEM = "OFFSET";
+const char i38[] PROGMEM = "TEST";
+const char i39[] PROGMEM = "SAVE";
 #if SCALES_MODULE_NUM > 0
-const char i39[] PROGMEM = "SCALE";
-const char i40[] PROGMEM = "SPOOL1";
-const char i41[] PROGMEM = "TARE";
-const char i42[] PROGMEM = "SET";
+const char i40[] PROGMEM = "SCALE";
+const char i41[] PROGMEM = "SPOOL1";
+const char i42[] PROGMEM = "TARE";
+const char i43[] PROGMEM = "SET";
 #endif
 #if SCALES_MODULE_NUM > 1
-const char i43[] PROGMEM = "SPOOL2";
-// const char i44[] PROGMEM = "ТАРА";
-// const char i45[] PROGMEM = "УСТАНОВКА";
+const char i44[] PROGMEM = "SPOOL2";
 #endif
 #if SCALES_MODULE_NUM > 2
-const char i46[] PROGMEM = "SPOOL3";
-// const char i47[] PROGMEM = "ТАРА";
-// const char i48[] PROGMEM = "УСТАНОВКА";
+const char i45[] PROGMEM = "SPOOL3";
 #endif
 #if SCALES_MODULE_NUM > 3
-const char i49[] PROGMEM = "SPOOL4";
-// const char i50[] PROGMEM = "ТАРА";
-// const char i51[] PROGMEM = "УСТАНОВКА";
+const char i46[] PROGMEM = "SPOOL4";
 #endif

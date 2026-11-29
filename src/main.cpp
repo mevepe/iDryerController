@@ -1009,7 +1009,7 @@ void updateIDryerData()
     dryer.heaterPid.SetDerivativeGain(kd);
     dryer.heaterPid.SetFilterGain(kf);
 
-    servo.Set(readMenuValue(menuItems, menuId(DefMenu::SERVO_CLOSED)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OPEN)), readMenuValue(menuItems, menuId(DefMenu::SERVO_CORNER)));
+    servo.Set(readMenuValue(menuItems, menuId(DefMenu::SERVO_CLOSED)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OPEN)), readMenuValue(menuItems, menuId(DefMenu::SERVO_CORNER)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OFFSET)));
     WDT_DISABLE();
 }
 

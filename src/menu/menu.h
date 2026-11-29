@@ -115,27 +115,28 @@ menuItem menuItems[] EEMEM = {
     {i34, 35, 34, 0, 60, 10, NULL},
     {i35, 36, 34, 0, 10, 1, NULL},
     {i36, 37, 34, 0, 90, 45, NULL},
-    {i37, 38, 34, 0, 0, 0, &servoTest},
+    {i37, 38, 34, 0, 90, 0, NULL},
+    {i38, 39, 34, 0, 0, 0, &servoTest},
 #if SCALES_MODULE_NUM > 0
-    {i39, 39, 0, 0, 0, 0, NULL},
-    {i40, 40, 39, 0, 0, 0, NULL},
-    {i41, 41, 40, 0, 500, 0, NULL},
-    {i42, 42, 40, 0, 0, 0, setSpool1},
+    {i40, 40, 0, 0, 0, 0, NULL},
+    {i41, 41, 39, 0, 0, 0, NULL},
+    {i42, 42, 40, 0, 500, 0, NULL},
+    {i43, 43, 40, 0, 0, 0, setSpool1},
 #endif
 #if SCALES_MODULE_NUM > 1
-    {i43, 43, 39, 0, 0, 0, NULL},
-    {i41, 44, 43, 0, 500, 0, NULL},
-    {i42, 45, 43, 0, 0, 0, &setSpool2},
+    {i44, 44, 39, 0, 0, 0, NULL},
+    {i42, 45, 43, 0, 500, 0, NULL},
+    {i43, 46, 43, 0, 0, 0, &setSpool2},
 #endif
 #if SCALES_MODULE_NUM > 2
-    {i46, 46, 39, 0, 0, 0, NULL},
-    {i41, 47, 46, 0, 500, 0, NULL},
-    {i42, 48, 46, 0, 0, 0, &setSpool3},
+    {i45, 47, 39, 0, 0, 0, NULL},
+    {i42, 48, 46, 0, 500, 0, NULL},
+    {i43, 49, 46, 0, 0, 0, &setSpool3},
 #endif
 #if SCALES_MODULE_NUM > 3
-    {i49, 49, 39, 0, 0, 0, NULL},
-    {i41, 50, 49, 0, 500, 0, NULL},
-    {i42, 51, 49, 0, 0, 0, &setSpool4},
+    {i46, 50, 39, 0, 0, 0, NULL},
+    {i42, 51, 49, 0, 500, 0, NULL},
+    {i43, 52, 49, 0, 0, 0, &setSpool4},
 #endif
 };
 

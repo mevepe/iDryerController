@@ -26,9 +26,9 @@ private:
   uint16_t _openedDuration = 0;
   uint16_t _closedDuration = 0;
 
-  uint16_t _closedAngle = 0;
-  uint16_t _openedAngle = 0;
-  uint16_t _targetAngle = 0;
+  uint8_t _closedAngle = 0;
+  uint8_t _openedAngle = 0;
+  uint8_t _targetAngle = 0;
 
   float _currentAngle = 0;
   float _angularSpeed = 0;
@@ -44,7 +44,7 @@ public:
 
   uint16_t GetPulseWidth() const;
 
-  void Set(uint16_t closedDuration, uint16_t openedDuration, uint16_t openedAngle);
+  void Set(uint16_t closedDuration, uint8_t openedDuration, uint8_t openedAngle, uint8_t offsetAngle);
 
   void Update();
 

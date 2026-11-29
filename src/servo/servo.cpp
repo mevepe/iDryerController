@@ -14,11 +14,12 @@ uint16_t Servo::GetPulseWidth() const
   return _pulseWidth;
 }
 
-void Servo::Set(uint16_t closedDuration, uint16_t openedDuration, uint16_t openedAngle)
+void Servo::Set(uint16_t closedDuration, uint8_t openedDuration, uint8_t openedAngle, uint8_t offsetAngle)
 {
   _closedDuration = closedDuration;
   _openedDuration = openedDuration;
   _openedAngle = openedAngle;
+  _closedAngle = offsetAngle;
 }
 
 void Servo::Update()

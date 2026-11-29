@@ -63,26 +63,21 @@ const char i33[] PROGMEM = "СЕРВО";
 const char i34[] PROGMEM = "ЗАКРЫТО";
 const char i35[] PROGMEM = "ОТКРЫТО";
 const char i36[] PROGMEM = "УГОЛ";
-const char i37[] PROGMEM = "ТЕСТ";
-const char i38[] PROGMEM = "СОХРАНИТЬ";
+const char i37[] PROGMEM = "СМЕЩЕНИЕ";
+const char i38[] PROGMEM = "ТЕСТ";
+const char i39[] PROGMEM = "СОХРАНИТЬ";
 #if SCALES_MODULE_NUM > 0
-const char i39[] PROGMEM = "ВЕСЫ";
-const char i40[] PROGMEM = "КАТУШКА1";
-const char i41[] PROGMEM = "ТАРА";
-const char i42[] PROGMEM = "УСТАНОВКА";
+const char i40[] PROGMEM = "ВЕСЫ";
+const char i41[] PROGMEM = "КАТУШКА1";
+const char i42[] PROGMEM = "ТАРА";
+const char i43[] PROGMEM = "УСТАНОВКА";
 #endif
 #if SCALES_MODULE_NUM > 1
-const char i43[] PROGMEM = "КАТУШКА2";
-// const char i44[] PROGMEM = "ТАРА";
-// const char i45[] PROGMEM = "УСТАНОВКА";
+const char i44[] PROGMEM = "КАТУШКА2";
 #endif
 #if SCALES_MODULE_NUM > 2
-const char i46[] PROGMEM = "КАТУШКА3";
-// const char i47[] PROGMEM = "ТАРА";
-// const char i48[] PROGMEM = "УСТАНОВКА";
+const char i45[] PROGMEM = "КАТУШКА3";
 #endif
 #if SCALES_MODULE_NUM > 3
-const char i49[] PROGMEM = "КАТУШКА4";
-// const char i50[] PROGMEM = "ТАРА";
-// const char i51[] PROGMEM = "УСТАНОВКА";
+const char i46[] PROGMEM = "КАТУШКА4";
 #endif
