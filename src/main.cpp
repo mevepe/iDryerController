@@ -262,6 +262,11 @@ void getData();
 void setPoint();
 void calculateHeaterOnDelay(float output);
 void screenUpdate();
+void drawHeader(const char *heading);
+void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData1, uint16_t rightData2);
+void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData);
+void drawElement(const char *text, uint16_t leftData, uint16_t rightData);
+void drawEditableElement(const char *text, uint16_t data, bool noValue = false, bool isActive = false, bool editMode = false);
 void drawLine(const char *text, int lineIndex, bool background = false, bool center = true, int x = 0, int backgroundX = 0);
 void ntcErrorFlow();
 /* 22 */ void menuFlow();
@@ -277,7 +282,7 @@ void ntcErrorFlow();
 /* 31 */ // dryer.UpdateData(Data
 void WDT(uint16_t time, uint8_t current_function_uuid);
 void WDT_DISABLE();
-float optional_round(float value);
+uint16_t optional_round(float value);
 void smart_delay(uint16_t time_ms);
 
 iDryer dryer;
@@ -291,6 +296,16 @@ volatile bool turnHeaterOn = false;
 volatile uint16_t servoOnDurationUs = 0;
 float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
+
+constexpr uint8_t menuMaxWidth = 128;
+constexpr uint8_t menuLetterWidth = 8;
+
+constexpr auto getMenuValueBegin = [](uint8_t menuValueSize)
+{
+    return static_cast<uint8_t>(menuMaxWidth - (menuValueSize - uint8_t(1)) * menuLetterWidth);
+};
+
+volatile uint16_t menuLineIndex = 0;
 
 Servo servo;
 
@@ -425,34 +440,18 @@ void displayPrint(struct subMenu *subMenu)
     oled.firstPage();
     do
     {
-        auto isTopLevelItem = subMenuM.parentID == 0;
-
         uint8_t maxPos = SCREEN_LINES - MENU_HEADER < subMenu->membersQuantity ? SCREEN_LINES - MENU_HEADER : subMenu->membersQuantity;
 
-        drawLine(printMenuItem(subMenuM.parentID), 1, false, true, isTopLevelItem ? -10 : 0);
+        drawHeader(printMenuItem(subMenuM.parentID), optional_round(dryer.data.ntcTemp), optional_round(dryer.data.airHumidity), optional_round(dryer.data.airTempCorrected));
 
-        if (isTopLevelItem)
-        {
-            char val[6];
-            snprintf(val, sizeof(val), "%2hu/%2hu", (uint16_t)dryer.data.airHumidity, (uint16_t)dryer.data.airTempCorrected);
-            drawLine(val, 1, false, false, 88);
-            snprintf(val, sizeof(val), "%2hu", (uint16_t)dryer.data.ntcTemp);
-            drawLine(val, 1, false, false);
-        }
-        oled.drawLine(0, LINE_HIGHT + 2, 128, LINE_HIGHT + 2);
+        oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
+
         for (uint8_t i = 0; i < maxPos; i++)
         {
             uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[i]];
-            menuItem item = readMenuItem(menuItems, id);
-            drawLine(printMenuText(item.text), i + 2, false, false);
+            auto item = readMenuItem(menuItems, id);
 
-            char val[6] = {};
-            if (item.min || item.max || item.value)
-            {
-                snprintf(val, sizeof(val), "%5u", item.value);
-            }
-
-            drawLine(val, i + 2, subMenuM.pointerPos == i, false, 88, subMenu->changeVal ? 96 : 0);
+            drawEditableElement(printMenuText(item.text), item.value, !(item.min || item.max || item.value), subMenuM.pointerPos == i, subMenu->changeVal);
         }
     } while (oled.nextPage());
     dryer.data.flagScreenUpdate = false;
@@ -466,37 +465,16 @@ void displayPrintMode()
     oled.firstPage();
     do
     {
-        uint8_t text = 0;
-        if (dryer.state == DRY)
-        {
-            text = menuId(DefMenu::DRYING);
-        }
-        if (dryer.state == STORAGE)
-        {
-            text = menuId(DefMenu::STORAGE);
-        }
+        auto isDrying = dryer.state == DRY;
 
-        char val[8];
-        drawLine(printMenuItem(text), 1);
-
-        snprintf(val, sizeof(val), "%2hu", dryer.data.setTemp);
-        drawLine(val, 1, false, false);
-        snprintf(val, sizeof(val), "%3hu", text == menuId(DefMenu::DRYING) ? dryer.data.setTime : dryer.data.setHumidity);
-        drawLine(val, 1, true, false, 104);
-
-        drawLine(printMenuItem(DefText::AIR), 2, false, false, 0);
-        snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.airTempCorrected)), uint8_t(optional_round(dryer.data.airTemp)));
-        drawLine(val, 2, false, false, 72);
-
-        drawLine(printMenuItem(DefText::HEATER), 3, false, false, 0);
-        snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.ntcTemp)), uint8_t(optional_round(dryer.GetSetpoint())));
-        drawLine(val, 3, false, false, 72);
-
-        drawLine(printMenuItem(DefText::HUMIDITY), 4, false, false, 0);
-        snprintf(val, sizeof(val), "%3hu", uint8_t(optional_round(dryer.data.airHumidity)));
-        drawLine(val, 4, false, false, 104);
+        drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
+        drawElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp));
+        drawElement(printMenuItem(DefText::HEATER), optional_round(dryer.data.ntcTemp), optional_round(dryer.GetSetpoint()));
+        drawEditableElement(printMenuItem(DefText::HUMIDITY), optional_round(dryer.data.airHumidity));
     } while (oled.nextPage());
+
     dryer.data.flagScreenUpdate = false;
+
     WDT_DISABLE();
 }
 
@@ -506,24 +484,16 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
     do
     {
         char val[12];
-        // drawLine(printMenuItem(DefMenu::PID_AUTOPID), 1);
 
-        snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), uint8_t(optional_round(dryer.data.ntcTemp)), dryer.data.setTemp);
+        snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), optional_round(dryer.data.ntcTemp), dryer.data.setTemp);
         drawLine(val, 1, false, false);
         snprintf(val, sizeof(val), "%2hu/%2hu", tuner.getCycle(), AUTOPID_ATTEMPT);
         drawLine(val, 1, true, false, 88);
 
-        drawLine(printMenuItem(DefMenu::PID_KP), 2, false, false, 0);
-        snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
-        drawLine(val, 2, false, false, 80);
+        drawEditableElement(printMenuItem(DefMenu::PID_KP), uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
+        drawEditableElement(printMenuItem(DefMenu::PID_KI), uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
+        drawEditableElement(printMenuItem(DefMenu::PID_KD), uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
 
-        drawLine(printMenuItem(DefMenu::PID_KI), 3, false, false, 0);
-        snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
-        drawLine(val, 3, false, false, 80);
-
-        drawLine(printMenuItem(DefMenu::PID_KD), 4, false, false, 0);
-        snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
-        drawLine(val, 4, false, false, 80);
     } while (oled.nextPage());
 }
 
@@ -762,7 +732,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
     if (enc.click())
     {
         subMenuM.pointerUpdate = 1;
-        menuItem item = readMenuItem(menu, subMenu->membersID[subMenu->position]);
+        auto item = readMenuItem(menu, subMenu->membersID[subMenu->position]);
 
         if (!item.min && !item.max && !item.function) // меню
         {
@@ -812,7 +782,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         else
         {
             uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
-            menuItem item = readMenuItem(menu, id);
+            auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if (val + inc <= item.max)
                 val += inc;
@@ -837,7 +807,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         else
         {
             uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
-            menuItem item = readMenuItem(menu, id);
+            auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if ((int16_t)val - (int16_t)inc >= (int16_t)item.min)
                 val -= inc;
@@ -872,7 +842,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
 
     for (uint8_t i = 0; i < menuSize; i++)
     {
-        menuItem item = readMenuItem(menu, i);
+        auto item = readMenuItem(menu, i);
         if (item.parentID == subMenu->parentID && item.id != 0)
         {
             subMenu->membersID[iCounter] = i;
@@ -1233,20 +1203,93 @@ void screenUpdate()
 #endif
 }
 
+void drawHeader(const char *heading)
+{
+    menuLineIndex = 1;
+
+    drawLine(heading, menuLineIndex);
+
+    menuLineIndex++;
+}
+
+void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData1, uint16_t rightData2)
+{
+    constexpr uint8_t menuValueSize = 8;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    menuLineIndex = 1;
+
+    drawLine(heading, menuLineIndex);
+    snprintf(val, sizeof(val), "%03hu", leftData);
+    drawLine(val, menuLineIndex, false, false);
+    snprintf(val, sizeof(val), "%3hu/%03hu", rightData1, rightData2);
+    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    menuLineIndex++;
+}
+
+void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData)
+{
+    constexpr uint8_t menuValueSize = 4;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    menuLineIndex = 1;
+
+    drawLine(heading, menuLineIndex);
+    snprintf(val, sizeof(val), "%03hu", leftData);
+    drawLine(val, menuLineIndex, false, false);
+    snprintf(val, sizeof(val), "%03hu", rightData);
+    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    menuLineIndex++;
+}
+
+void drawElement(const char *text, uint16_t leftData, uint16_t rightData)
+{
+    constexpr uint8_t menuValueSize = 8;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    drawLine(text, menuLineIndex, false, false, 0);
+    snprintf(val, sizeof(val), "%03hu/%03hu", leftData, rightData);
+    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    menuLineIndex++;
+}
+
+void drawEditableElement(const char *text, uint16_t data, bool noValue, bool isActive, bool editMode)
+{
+    constexpr uint8_t menuValueSize = 4;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    drawLine(text, menuLineIndex, false, false, 0);
+
+    if (!noValue)
+    {
+        snprintf(val, sizeof(val), "%03hu", data);
+        drawLine(val, menuLineIndex, isActive, false, menuValueBegin, editMode ? menuValueBegin : 0);
+    }
+
+    menuLineIndex++;
+}
+
 void drawLine(const char *text, int lineIndex, bool background, bool center, int x, int backgroundX)
 {
     auto y = LINE_HIGHT * lineIndex;
 
     if (center)
     {
-        x += (128 - oled.getUTF8Width(text)) / 2;
+        x += (menuMaxWidth - oled.getUTF8Width(text)) / 2;
     }
 
     oled.drawUTF8(x, y, text);
 
     if (background)
     {
-        oled.drawButtonUTF8(backgroundX, y, U8G2_BTN_INV, 128, 0, PADDING_V, "");
+        oled.drawButtonUTF8(backgroundX, y, U8G2_BTN_INV, menuMaxWidth, 0, PADDING_V, "");
     }
 }
 
@@ -1710,12 +1753,12 @@ void autoPidFlow()
     dryer.state = MENU;
 }
 
-float optional_round(float value)
+uint16_t optional_round(float value)
 {
 #if ENABLE_REMOTE_LOGS == 0
-    return round(value);
+    return static_cast<uint16_t>(round(value));
 #else
-    return value;
+    return static_cast<uint16_t>(value);
 #endif
 }
 
