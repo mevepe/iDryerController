@@ -138,9 +138,9 @@ struct subMenu
     levelV levelUpdate = NOTHING;
     uint8_t level; // текущий уровень меню
     uint8_t levelMax;
-    int8_t parentID;
+    DefMenu parentID;
     uint8_t membersQuantity;
-    uint8_t membersID[25];
+    DefMenu membersID[25];
     uint8_t linesToScreen[SCREEN_LINES - MENU_HEADER];
     int8_t position;
     uint8_t pointerPos;
@@ -414,11 +414,6 @@ char *printMenuItem(PGM_P const *text)
     return printMenuText((PGM_P)pgm_read_word(text));
 }
 
-char *printMenuItem(uint8_t id)
-{
-    return printMenuText(readMenuItem(menuItems, static_cast<DefMenu>(id)).text);
-}
-
 char *printMenuItem(DefText id)
 {
     return printMenuItem(&serviceTxt[static_cast<uint8_t>(id)]);
@@ -444,7 +439,7 @@ void displayPrint(struct subMenu *subMenu)
 
         for (uint8_t i = 0; i < maxPos; i++)
         {
-            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[i]]);
+            auto id = subMenuM.membersID[subMenuM.linesToScreen[i]];
             auto item = readMenuItem(menuItems, id);
 
             drawEditableElement(printMenuText(item.text), item.value, !(item.min || item.max || item.value), subMenuM.pointerPos == i, subMenu->changeVal);
@@ -630,7 +625,7 @@ void setup()
     // Для первоначального обновления меню
     subMenuM.levelUpdate = DOWN;
     subMenuM.pointerUpdate = 1;
-    subMenuM.parentID = 0;
+    subMenuM.parentID = DefMenu::NONE;
     subMenuM.position = 0;
     memset(subMenuM.membersID, 0, sizeof(subMenuM.membersID) / sizeof(subMenuM.membersID[0]));
 
@@ -726,7 +721,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
     if (enc.click())
     {
         subMenuM.pointerUpdate = 1;
-        auto item = readMenuItem(menu, static_cast<DefMenu>(subMenu->membersID[subMenu->position]));
+        auto item = readMenuItem(menu, subMenu->membersID[subMenu->position]);
 
         if (!item.min && !item.max && !item.function) // меню
         {
@@ -775,7 +770,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         }
         else
         {
-            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]);
+            auto id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
             auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if (val + inc <= item.max)
@@ -800,7 +795,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         }
         else
         {
-            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]);
+            auto id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
             auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if ((int16_t)val - (int16_t)inc >= (int16_t)item.min)
@@ -816,7 +811,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
 void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu)
 {
     WDT(WDTO_250MS, 8);
-    uint8_t posTmp = subMenu->parentID;
+    DefMenu posTmp = subMenu->parentID;
 
     if (subMenu->levelUpdate == DOWN)
     {
@@ -826,7 +821,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     }
     if (subMenu->levelUpdate == UP)
     {
-        subMenu->parentID = menuId(readMenuItem(menu, static_cast<DefMenu>(subMenu->parentID)).parentID);
+        subMenu->parentID = readMenuItem(menu, subMenu->parentID).parentID;
     }
 
     subMenu->levelUpdate = NOTHING;
@@ -837,10 +832,10 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     for (uint8_t i = 0; i < menuSize; i++)
     {
         auto item = readMenuItem(menu, static_cast<DefMenu>(i));
-        if (menuId(item.parentID) == subMenu->parentID && item.id != DefMenu::NONE)
+        if (item.parentID == subMenu->parentID && item.id != DefMenu::NONE)
         {
-            subMenu->membersID[iCounter] = i;
-            if (i == posTmp)
+            subMenu->membersID[iCounter] = item.id;
+            if (item.id == posTmp)
             {
                 subMenu->position = iCounter;
                 subMenu->pointerUpdate = 1;
@@ -919,7 +914,7 @@ void menuStart()
     dryer.state = MENU;
 
     subMenuM.levelUpdate = UP;
-    subMenuM.parentID = 0;
+    subMenuM.parentID = DefMenu::NONE;
     subMenuM.pointerPos = 0;
     subMenuM.pointerUpdate = 1;
 }
@@ -1477,7 +1472,7 @@ void menuFlow()
     controlsHandler(menuItems, &subMenuM);
 
 #if SCALES_MODULE_ENABLED
-    if (millis() - scaleTimer > MENU_SCALE_SWITCH_TIME && subMenuM.parentID == 0)
+    if (millis() - scaleTimer > MENU_SCALE_SWITCH_TIME && subMenuM.parentID == DefMenu::NONE)
     {
         scaleShow();
     }
@@ -1531,7 +1526,7 @@ void dryFlow()
     {
         async_piii(1000);
         // DEBUG_PRINT(5);
-        subMenuM.parentID = 5; // ID пункта хранение
+        subMenuM.parentID = DefMenu::STORAGE;
         heaterOFF();
         WDT_DISABLE();
         storageStart();
@@ -1727,7 +1722,7 @@ void autoPidFlow()
 
     subMenuM.levelUpdate = DOWN;
     subMenuM.pointerUpdate = 1;
-    subMenuM.parentID = 0;
+    subMenuM.parentID = DefMenu::NONE;
     subMenuM.position = 0;
     memset(subMenuM.membersID, 0, sizeof(subMenuM.membersID) / sizeof(subMenuM.membersID[0]));
     dryer.state = MENU;
