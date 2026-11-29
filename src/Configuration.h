@@ -238,10 +238,10 @@ SERVO
 the minimum and maximum pulse widths that will suit most servos (in us)
 https://en.wikipedia.org/wiki/Servo_control
  ********************/
-#define SERVO_MIN_PULSE 1000
-#define SERVO_MAX_PULSE 2000
-#define SERVO_MAX_ANGLE 360              // Максимальный угол поворота сервопривода (в градусах)
-#define SERVO_TRANSITION_DURATION_S 2.0f // Длительность перехода от одного положения к другому в секундах
+#define SERVO_MIN_PULSE 500
+#define SERVO_MAX_PULSE 2500
+#define SERVO_MAX_ANGLE 180               // Максимальный угол поворота сервопривода (в градусах)
+#define SERVO_TRANSITION_DURATION_S 10.0f // Длительность перехода от одного положения к другому в секундах
 
 /*********************
  * НЕ ВЛЕЗАЙ! УЕБЬЕТ!

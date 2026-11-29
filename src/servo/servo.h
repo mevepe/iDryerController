@@ -25,7 +25,6 @@ private:
 
   uint16_t _openedDuration = 0;
   uint16_t _closedDuration = 0;
-  uint16_t _moveDuration = 0;
 
   uint16_t _closedAngle = 0;
   uint16_t _openedAngle = 0;
