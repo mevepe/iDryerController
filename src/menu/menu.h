@@ -141,19 +141,19 @@ menuItem menuItems[] EEMEM = {
 #endif
 };
 
-inline menuItem readMenuItem(const menuItem items[], uint8_t id)
+inline menuItem readMenuItem(const menuItem items[], DefMenu id)
 {
     menuItem item;
-    eeprom_read_block(&item, &items[id], sizeof(item));
+    eeprom_read_block(&item, &items[menuId(id)], sizeof(item));
     return item;
 }
 
-inline uint16_t readMenuValue(const menuItem items[], uint8_t id)
+inline uint16_t readMenuValue(const menuItem items[], DefMenu id)
 {
-    return eeprom_read_word(&items[id].value);
+    return eeprom_read_word(&items[menuId(id)].value);
 }
 
-inline void writeMenuValue(menuItem items[], uint8_t id, uint16_t value)
+inline void writeMenuValue(menuItem items[], DefMenu id, uint16_t value)
 {
-    eeprom_update_word(&items[id].value, value);
+    eeprom_update_word(&items[menuId(id)].value, value);
 }

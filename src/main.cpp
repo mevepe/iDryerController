@@ -416,7 +416,7 @@ char *printMenuItem(PGM_P const *text)
 
 char *printMenuItem(uint8_t id)
 {
-    return printMenuText(readMenuItem(menuItems, id).text);
+    return printMenuText(readMenuItem(menuItems, static_cast<DefMenu>(id)).text);
 }
 
 char *printMenuItem(DefText id)
@@ -426,7 +426,7 @@ char *printMenuItem(DefText id)
 
 char *printMenuItem(DefMenu id)
 {
-    return printMenuItem(static_cast<uint8_t>(id));
+    return printMenuText(readMenuItem(menuItems, id).text);
 }
 
 void displayPrint(struct subMenu *subMenu)
@@ -444,7 +444,7 @@ void displayPrint(struct subMenu *subMenu)
 
         for (uint8_t i = 0; i < maxPos; i++)
         {
-            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[i]];
+            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[i]]);
             auto item = readMenuItem(menuItems, id);
 
             drawEditableElement(printMenuText(item.text), item.value, !(item.min || item.max || item.value), subMenuM.pointerPos == i, subMenu->changeVal);
@@ -553,7 +553,7 @@ void setup()
 
     menuSize = sizeof(menuItems) / sizeof(menuItems[0]);
 
-    uint16_t test = readMenuValue(menuItems, 0);
+    uint16_t test = readMenuValue(menuItems, DefMenu::NONE);
 
     if (test != EEPROM_VALIDATION_VALUE)
     {
@@ -726,7 +726,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
     if (enc.click())
     {
         subMenuM.pointerUpdate = 1;
-        auto item = readMenuItem(menu, subMenu->membersID[subMenu->position]);
+        auto item = readMenuItem(menu, static_cast<DefMenu>(subMenu->membersID[subMenu->position]));
 
         if (!item.min && !item.max && !item.function) // меню
         {
@@ -775,7 +775,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         }
         else
         {
-            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
+            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]);
             auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if (val + inc <= item.max)
@@ -800,7 +800,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
         }
         else
         {
-            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
+            auto id = static_cast<DefMenu>(subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]);
             auto item = readMenuItem(menu, id);
             uint16_t val = item.value;
             if ((int16_t)val - (int16_t)inc >= (int16_t)item.min)
@@ -826,7 +826,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     }
     if (subMenu->levelUpdate == UP)
     {
-        subMenu->parentID = menuId(readMenuItem(menu, subMenu->parentID).parentID);
+        subMenu->parentID = menuId(readMenuItem(menu, static_cast<DefMenu>(subMenu->parentID)).parentID);
     }
 
     subMenu->levelUpdate = NOTHING;
@@ -836,7 +836,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
 
     for (uint8_t i = 0; i < menuSize; i++)
     {
-        auto item = readMenuItem(menu, i);
+        auto item = readMenuItem(menu, static_cast<DefMenu>(i));
         if (menuId(item.parentID) == subMenu->parentID && item.id != DefMenu::NONE)
         {
             subMenu->membersID[iCounter] = i;
@@ -878,16 +878,16 @@ void screen(struct subMenu *subMenu)
 
 void mainDryStart()
 {
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::DRYING_TEMPERATURE));
-    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::DRYING_TIME));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::DRYING_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DefMenu::DRYING_TIME);
     dryStart();
 }
 
 void plaDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::PLA_TEMPERATURE));
-    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::PLA_TIME));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::PLA_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DefMenu::PLA_TIME);
     dryStart();
 #endif
 }
@@ -895,8 +895,8 @@ void plaDryStart()
 void petgDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::PETG_TEMPERATURE));
-    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::PETG_TIME));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::PETG_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DefMenu::PETG_TIME);
     dryStart();
 #endif
 }
@@ -904,8 +904,8 @@ void petgDryStart()
 void absDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::ABS_TEMPERATURE));
-    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::ABS_TIME));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::ABS_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DefMenu::ABS_TIME);
     dryStart();
 #endif
 }
@@ -957,8 +957,8 @@ void storageStart()
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.flagScreenUpdate = true;
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::STORAGE_TEMPERATURE));
-    dryer.data.setHumidity = readMenuValue(menuItems, menuId(DefMenu::STORAGE_HUMIDITY));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::STORAGE_TEMPERATURE);
+    dryer.data.setHumidity = readMenuValue(menuItems, DefMenu::STORAGE_HUMIDITY);
 
     WDT_DISABLE();
 #else
@@ -976,7 +976,7 @@ void autoPidStart()
     dryer.state = AUTOPID;
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
-    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::AUTOPID_TEMPERATURE));
+    dryer.data.setTemp = readMenuValue(menuItems, DefMenu::AUTOPID_TEMPERATURE);
     fanON(dryer.data.setFan);
 
     WDT_DISABLE();
@@ -990,15 +990,15 @@ void updateIDryerData()
     WDT(WDTO_250MS, 4);
     dryer.Reset();
 
-    auto kp = readMenuValue(menuItems, menuId(DefMenu::PID_KP)) / DEF_PID_KP_DIV;
-    auto ki = readMenuValue(menuItems, menuId(DefMenu::PID_KI)) / DEF_PID_KI_DIV;
-    auto kd = readMenuValue(menuItems, menuId(DefMenu::PID_KD)) / DEF_PID_KD_DIV;
-    auto kf = readMenuValue(menuItems, menuId(DefMenu::PID_KF)) / DEF_PID_KF_DIV;
-    auto minDeltaTime = readMenuValue(menuItems, menuId(DefMenu::MIN_PID_DELTA_TIME_MS)) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
+    auto kp = readMenuValue(menuItems, DefMenu::PID_KP) / DEF_PID_KP_DIV;
+    auto ki = readMenuValue(menuItems, DefMenu::PID_KI) / DEF_PID_KI_DIV;
+    auto kd = readMenuValue(menuItems, DefMenu::PID_KD) / DEF_PID_KD_DIV;
+    auto kf = readMenuValue(menuItems, DefMenu::PID_KF) / DEF_PID_KF_DIV;
+    auto minDeltaTime = readMenuValue(menuItems, DefMenu::MIN_PID_DELTA_TIME_MS) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
 
-    dryer.data.deltaT = readMenuValue(menuItems, menuId(DefMenu::SETTINGS_DELTA));
-    dryer.data.setHumidity = readMenuValue(menuItems, menuId(DefMenu::STORAGE_HUMIDITY));
-    dryer.data.setFan = readMenuValue(menuItems, menuId(DefMenu::SETTINGS_BLOWING));
+    dryer.data.deltaT = readMenuValue(menuItems, DefMenu::SETTINGS_DELTA);
+    dryer.data.setHumidity = readMenuValue(menuItems, DefMenu::STORAGE_HUMIDITY);
+    dryer.data.setFan = readMenuValue(menuItems, DefMenu::SETTINGS_BLOWING);
 
     dryer.airPid.SetMinDeltaTime(minDeltaTime);
     dryer.airPid.SetFilterGain(kf);
@@ -1009,7 +1009,7 @@ void updateIDryerData()
     dryer.heaterPid.SetDerivativeGain(kd);
     dryer.heaterPid.SetFilterGain(kf);
 
-    servo.Set(readMenuValue(menuItems, menuId(DefMenu::SERVO_CLOSED)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OPEN)), readMenuValue(menuItems, menuId(DefMenu::SERVO_CORNER)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OFFSET)));
+    servo.Set(readMenuValue(menuItems, DefMenu::SERVO_CLOSED), readMenuValue(menuItems, DefMenu::SERVO_OPEN), readMenuValue(menuItems, DefMenu::SERVO_CORNER), readMenuValue(menuItems, DefMenu::SERVO_OFFSET));
     WDT_DISABLE();
 }
 
@@ -1468,9 +1468,9 @@ void menuFlow()
     }
 
 #if SCALES_MODULE_ENABLED
-    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)readMenuValue(menuItems, menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3)))
+    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)readMenuValue(menuItems, static_cast<DefMenu>(menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3))))
     {
-        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)readMenuValue(menuItems, menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3));
+        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)readMenuValue(menuItems, static_cast<DefMenu>(menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3)));
     }
 #endif
 
@@ -1717,9 +1717,9 @@ void autoPidFlow()
     heaterOFF();
     fanMAX();
 
-    writeMenuValue(menuItems, menuId(DefMenu::PID_KP), uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
-    writeMenuValue(menuItems, menuId(DefMenu::PID_KI), uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
-    writeMenuValue(menuItems, menuId(DefMenu::PID_KD), uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
+    writeMenuValue(menuItems, DefMenu::PID_KP, uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
+    writeMenuValue(menuItems, DefMenu::PID_KI, uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
+    writeMenuValue(menuItems, DefMenu::PID_KD, uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
 
     updateIDryerData();
 
