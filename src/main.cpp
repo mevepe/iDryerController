@@ -262,6 +262,7 @@ void getData();
 void setPoint();
 void calculateHeaterOnDelay(float output);
 void screenUpdate();
+void drawHeader(const char *heading, uint16_t data);
 void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData);
 void drawElement(const char *text, uint16_t leftData, uint16_t rightData);
 void drawEditableElement(const char *text, uint16_t data, bool noValue = false, bool isActive = false, bool editMode = false);
@@ -1201,6 +1202,23 @@ void screenUpdate()
 #endif
 }
 
+void drawHeader(const char *heading, uint16_t data)
+{
+    constexpr uint8_t menuValueSize = 4;
+    char val[menuValueSize];
+    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
+
+    resetMenuLineIndex();
+
+    drawLine(heading, menuLineIndex, false, false);
+    snprintf(val, sizeof(val), "%03hu", data);
+    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+
+    oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
+
+    menuLineIndex++;
+}
+
 void drawHeader(const char *heading, uint16_t rightData1, uint16_t rightData2)
 {
     constexpr uint8_t menuValueSize = 8;
@@ -1769,27 +1787,22 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
-            drawLine(serviceString, 2);
-
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::REMOVE));
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(DefText::WEIGHT));
-            drawLine(serviceString, 3);
-
-            snprintf(serviceString, sizeof(serviceString), "%2d ", 5 - i);
-            drawLine(serviceString, 4);
+            drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+            drawEditableElement(printMenuItem(DefText::REMOVE), 0, true);
+            drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true);
+            drawEditableElement("", 5 - i, false, false, true);
         } while (oled.nextPage());
+
         smart_delay(800);
     }
 
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
-        drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::SETUP));
-        drawLine(serviceString, 3);
+        drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+        drawEditableElement(printMenuItem(DefText::SETUP), 0, true);
     } while (oled.nextPage());
+
     smart_delay(1000);
 
     zero_set_by_num(spool);
@@ -1799,27 +1812,22 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
-            drawLine(serviceString, 1);
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::PUT));
-            drawLine(serviceString, 2);
-            snprintf(serviceString, sizeof(serviceString), "%s %4d", printMenuItem(DefText::WEIGHT), 1000);
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(DefText::GRAM));
-            drawLine(serviceString, 3);
-            snprintf(serviceString, sizeof(serviceString), "%2d ", 10 - i);
-            drawLine(serviceString, 4);
+            drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+            drawEditableElement(printMenuItem(DefText::PUT), 0, true);
+            drawEditableElement(printMenuItem(DefText::WEIGHT), 0, true); // TODO: DefText::WEIGHT 1000 DefText::GRAM
+            drawEditableElement("", 10 - i, false, false, true);
         } while (oled.nextPage());
+
         smart_delay(800);
     }
 
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::SETUP));
-        drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
-        drawLine(serviceString, 3);
+        drawHeader(printMenuItem(DefText::SPOOL), spool + 1);
+        drawEditableElement(printMenuItem(DefText::SETUP), 0, true);
     } while (oled.nextPage());
+
     smart_delay(800);
 
     offset_set_by_num(spool);
