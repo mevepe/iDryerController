@@ -131,7 +131,7 @@ enum levelV
     UP,
 };
 
-struct subMenu
+struct SubMenu
 {
     bool changeVal;
     bool pointerUpdate;
@@ -148,7 +148,7 @@ struct subMenu
     int8_t max;
 };
 
-subMenu subMenuM;
+SubMenu subMenuM;
 
 thermistor ntc;
 
@@ -232,9 +232,9 @@ void fanOFF();
 void fanON(int percent);
 /* 04 */ void updateIDryerData();
 /* 05 */
-/* 06 */ void screen(struct subMenu *subMenu);
-/* 07 */ void controlsHandler(menuItem menu[], struct subMenu *subMenu);
-/* 08 */ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu);
+/* 06 */ void screen(SubMenu *subMenu);
+/* 07 */ void controlsHandler(menuItem menu[], SubMenu *subMenu);
+/* 08 */ void submenuHandler(const menuItem menu[], uint8_t menuSize, SubMenu *subMenu);
 /* 09 */ void piii(uint16_t time_ms);
 void async_piii(uint16_t time_ms);
 void menuStart();
@@ -244,7 +244,7 @@ void menuStart();
 /* 13 */
 /* 14 */ uint32_t readError();
 /* 15 */ void setError(uint8_t errorCode);
-/* 16 */ void displayPrint(struct subMenu *subMenu);
+/* 16 */ void displayPrint(SubMenu *subMenu);
 /* 17 */ void displayPrintMode();
 void displayPIDTuningScreen(PIDAutotuner &tuner);
 void pwm_test();
@@ -424,7 +424,7 @@ char *printMenuItem(DefMenu id)
     return printMenuText(readMenuItem(menuItems, id).text);
 }
 
-void displayPrint(struct subMenu *subMenu)
+void displayPrint(SubMenu *subMenu)
 {
     WDT(WDTO_1S, 16);
 #ifdef DEBUG
@@ -715,7 +715,7 @@ void loop()
     }
 }
 
-void controlsHandler(menuItem menu[], struct subMenu *subMenu)
+void controlsHandler(menuItem menu[], SubMenu *subMenu)
 {
     WDT(WDTO_250MS, 7);
     if (enc.click())
@@ -808,7 +808,7 @@ void controlsHandler(menuItem menu[], struct subMenu *subMenu)
     WDT_DISABLE();
 }
 
-void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu)
+void submenuHandler(const menuItem menu[], uint8_t menuSize, SubMenu *subMenu)
 {
     WDT(WDTO_250MS, 8);
     DefMenu posTmp = subMenu->parentID;
@@ -849,7 +849,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     WDT_DISABLE();
 }
 
-void screen(struct subMenu *subMenu)
+void screen(SubMenu *subMenu)
 {
     WDT(WDTO_500MS, 6);
     uint8_t maxPos = SCREEN_LINES - MENU_HEADER <= subMenu->membersQuantity ? SCREEN_LINES - MENU_HEADER - 1 : subMenu->membersQuantity - 1;
