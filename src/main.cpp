@@ -482,9 +482,9 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
         snprintf(val, sizeof(val), "P%1hu %02hu/%02hu", uint8_t(dryer.GetOutput() > 0.0f), tuner.getCycle(), AUTOPID_ATTEMPT);
 
         drawHeader(val, optional_round(dryer.data.ntcTemp), dryer.data.setTemp);
-        drawEditableElement(printMenuItem(DefMenu::PID_KP), optional_round(tuner.getKp() * DEF_PID_KP_DIV));
-        drawEditableElement(printMenuItem(DefMenu::PID_KI), optional_round(tuner.getKi() * DEF_PID_KI_DIV));
-        drawEditableElement(printMenuItem(DefMenu::PID_KD), optional_round(tuner.getKd() * DEF_PID_KD_DIV));
+        drawElement(printMenuItem(DefMenu::PID_KP), optional_round(tuner.getKp() * DEF_PID_KP_DIV));
+        drawElement(printMenuItem(DefMenu::PID_KI), optional_round(tuner.getKi() * DEF_PID_KI_DIV));
+        drawElement(printMenuItem(DefMenu::PID_KD), optional_round(tuner.getKd() * DEF_PID_KD_DIV));
 
     } while (oled.nextPage());
 }
@@ -540,8 +540,10 @@ void setup()
     oled.firstPage();
     do
     {
-        drawHeader(printMenuItem(DefText::AYRA));
-        drawElement("");
+        resetMenuLineIndex();
+
+        drawElement(printMenuItem(DefText::AYRA));
+        drawElement(printMenuItem(DefText::FIRMWARE));
         drawElement(printMenuItem(DefText::VERSION));
         drawElement(printMenuItem(DefText::VER));
     } while (oled.nextPage());
