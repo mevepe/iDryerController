@@ -92,11 +92,6 @@ enum class DefMenu : uint8_t
 #endif
 };
 
-constexpr uint8_t textId(DefText id)
-{
-    return static_cast<uint8_t>(id);
-}
-
 constexpr uint8_t menuId(DefMenu id)
 {
     return static_cast<uint8_t>(id);

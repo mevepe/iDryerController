@@ -406,6 +406,16 @@ char *printMenuItem(uint8_t id)
     return printMenuText(readMenuItem(menuItems, id).text);
 }
 
+char *printMenuItem(DefText id)
+{
+    return printMenuItem(&serviceTxt[static_cast<uint8_t>(id)]);
+}
+
+char *printMenuItem(DefMenu id)
+{
+    return printMenuItem(static_cast<uint8_t>(id));
+}
+
 void displayPrint(struct subMenu *subMenu)
 {
     WDT(WDTO_1S, 16);
@@ -474,15 +484,15 @@ void displayPrintMode()
         snprintf(val, sizeof(val), "%3hu", text == menuId(DefMenu::DRYING) ? dryer.data.setTime : dryer.data.setHumidity);
         drawLine(val, 1, true, false, 104);
 
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::AIR)]), 2, false, false, 0);
+        drawLine(printMenuItem(DefText::AIR), 2, false, false, 0);
         snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.airTempCorrected)), uint8_t(optional_round(dryer.data.airTemp)));
         drawLine(val, 2, false, false, 72);
 
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::HEATER)]), 3, false, false, 0);
+        drawLine(printMenuItem(DefText::HEATER), 3, false, false, 0);
         snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.ntcTemp)), uint8_t(optional_round(dryer.GetSetpoint())));
         drawLine(val, 3, false, false, 72);
 
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::HUMIDITY)]), 4, false, false, 0);
+        drawLine(printMenuItem(DefText::HUMIDITY), 4, false, false, 0);
         snprintf(val, sizeof(val), "%3hu", uint8_t(optional_round(dryer.data.airHumidity)));
         drawLine(val, 4, false, false, 104);
     } while (oled.nextPage());
@@ -496,22 +506,22 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
     do
     {
         char val[12];
-        // drawLine(printMenuItem(menuId(DefMenu::PID_AUTOPID)), 1);
+        // drawLine(printMenuItem(DefMenu::PID_AUTOPID), 1);
 
         snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), uint8_t(optional_round(dryer.data.ntcTemp)), dryer.data.setTemp);
         drawLine(val, 1, false, false);
         snprintf(val, sizeof(val), "%2hu/%2hu", tuner.getCycle(), AUTOPID_ATTEMPT);
         drawLine(val, 1, true, false, 88);
 
-        drawLine(printMenuItem(menuId(DefMenu::PID_KP)), 2, false, false, 0);
+        drawLine(printMenuItem(DefMenu::PID_KP), 2, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
         drawLine(val, 2, false, false, 80);
 
-        drawLine(printMenuItem(menuId(DefMenu::PID_KI)), 3, false, false, 0);
+        drawLine(printMenuItem(DefMenu::PID_KI), 3, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
         drawLine(val, 3, false, false, 80);
 
-        drawLine(printMenuItem(menuId(DefMenu::PID_KD)), 4, false, false, 0);
+        drawLine(printMenuItem(DefMenu::PID_KD), 4, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
         drawLine(val, 4, false, false, 80);
     } while (oled.nextPage());
@@ -568,9 +578,9 @@ void setup()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::AYRA)]), 1);
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::VERSION)]), 2);
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::VER)]), 3);
+        drawLine(printMenuItem(DefText::AYRA), 1);
+        drawLine(printMenuItem(DefText::VERSION), 2);
+        drawLine(printMenuItem(DefText::VER), 3);
     } while (oled.nextPage());
 
     smart_delay(3000);
@@ -596,7 +606,7 @@ void setup()
 
         do
         {
-            drawLine(printMenuItem(&serviceTxt[textId(DefText::ERROR)]), 1, true);
+            drawLine(printMenuItem(DefText::ERROR), 1, true);
 
             uint8_t charCounter = 0;
             for (uint8_t i = 0; i < sizeof(errorCode) * 8; i++)
@@ -1185,9 +1195,9 @@ void pwm_test()
             oled.firstPage();
             do
             {
-                snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(&serviceTxt[textId(DefText::FREQUENCY)]), frequency);
+                snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(DefText::FREQUENCY), frequency);
                 drawLine(serviceString, 2);
-                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(menuId(DefMenu::SETTINGS_BLOWING)), k);
+                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(DefMenu::SETTINGS_BLOWING), k);
                 drawLine(serviceString, 3);
             } while (oled.nextPage());
             smart_delay(3000);
@@ -1410,10 +1420,10 @@ void ntcErrorFlow()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::ERROR)]), 1, true);
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::CHECK)]), 2, true);
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::THERMISTOR)]), 3, true);
-        drawLine(printMenuItem(&serviceTxt[textId(DefText::OVERLOAD)]), 4, true);
+        drawLine(printMenuItem(DefText::ERROR), 1, true);
+        drawLine(printMenuItem(DefText::CHECK), 2, true);
+        drawLine(printMenuItem(DefText::THERMISTOR), 3, true);
+        drawLine(printMenuItem(DefText::OVERLOAD), 4, true);
     } while (oled.nextPage());
 
     while (digitalRead(encBut))
@@ -1734,11 +1744,11 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
+            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
             drawLine(serviceString, 2);
 
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::REMOVE)]));
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[textId(DefText::WEIGHT)]));
+            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::REMOVE));
+            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(DefText::WEIGHT));
             drawLine(serviceString, 3);
 
             snprintf(serviceString, sizeof(serviceString), "%2d ", 5 - i);
@@ -1750,9 +1760,9 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
+        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
         drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::SETUP)]));
+        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::SETUP));
         drawLine(serviceString, 3);
     } while (oled.nextPage());
     smart_delay(1000);
@@ -1764,12 +1774,12 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
+            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
             drawLine(serviceString, 1);
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::PUT)]));
+            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::PUT));
             drawLine(serviceString, 2);
-            snprintf(serviceString, sizeof(serviceString), "%s %4d", printMenuItem(&serviceTxt[textId(DefText::WEIGHT)]), 1000);
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[textId(DefText::GRAM)]));
+            snprintf(serviceString, sizeof(serviceString), "%s %4d", printMenuItem(DefText::WEIGHT), 1000);
+            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(DefText::GRAM));
             drawLine(serviceString, 3);
             snprintf(serviceString, sizeof(serviceString), "%2d ", 10 - i);
             drawLine(serviceString, 4);
@@ -1780,9 +1790,9 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::SETUP)]));
+        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(DefText::SETUP));
         drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
+        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(DefText::SPOOL), spool + 1);
         drawLine(serviceString, 3);
     } while (oled.nextPage());
     smart_delay(800);
