@@ -26,12 +26,6 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 
-#if ENABLE_REMOTE_LOGS && DRY_LOGS
-#define MAX_SHRINK_MODE 1
-#else
-#define MAX_SHRINK_MODE 0
-#endif
-
 #if ENABLE_REMOTE_LOGS
 #define DEBUG_PRINT(x) Serial.println(x)
 #else
@@ -96,7 +90,7 @@ uint32_t ERROR_CODE EEMEM = 0x0;
 #define FAN 11 // TODO EXT обновить инструкцию
 #define SERVO_1_PIN 7
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
 #define FILAMENT_SENSOR 4
 #endif
 
@@ -181,7 +175,7 @@ volatile bool prevStatePC3 = false;
 #define ENCODER_KEY (A3)
 EncButton enc(ENCODER_S1, ENCODER_S2, ENCODER_KEY, INPUT, INPUT_PULLUP, LOW);
 
-#if SCALES_MODULE_NUM > 0
+#if SCALES_MODULE_ENABLED
 #define DT_PIN 8
 #define SCK_PIN 9
 #define A_PIN 10
@@ -190,7 +184,7 @@ uint8_t sensorNum = 0;
 HX711Multi hx711Multi(SCALES_MODULE_NUM, DT_PIN, SCK_PIN, A_PIN, B_PIN);
 #endif
 
-#if SCALES_MODULE_NUM != 0 && false
+#if SCALES_MODULE_ENABLED && false
 uint32_t zero_weight_eep[] EEMEM{
     0,
     0,
@@ -211,7 +205,7 @@ uint32_t scale_temp_offset_table_eep[4][6] EEMEM = {
 };
 #endif
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
 volatile uint16_t prevSpoolMass[4] EEMEM{
     0,
     0,
@@ -230,7 +224,6 @@ enum filamentExpense
     WAIT_RESET,
 };
 filamentExpense filamentExpenseFlag[SCALES_MODULE_NUM] = {UPDATE_DATA};
-
 #endif
 
 /* 01 */ void heaterOFF();
@@ -301,9 +294,7 @@ float heaterOnAngle = 0;
 
 Servo servo;
 
-#if MAX_SHRINK_MODE == 0
 BuzzerController buzzer(BUZZER_PIN);
-#endif
 
 void servoTest()
 {
@@ -483,11 +474,9 @@ void displayPrintMode()
         snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.ntcTemp)), uint8_t(optional_round(dryer.GetSetpoint())));
         drawLine(val, 3, false, false, 72);
 
-#if MAX_SHRINK_MODE == 0
         drawLine(printMenuItem(&serviceTxt[8]), 4, false, false, 0);
         snprintf(val, sizeof(val), "%3hu", uint8_t(optional_round(dryer.data.airHumidity)));
         drawLine(val, 4, false, false, 104);
-#endif
     } while (oled.nextPage());
     dryer.data.flagScreenUpdate = false;
     WDT_DISABLE();
@@ -558,7 +547,7 @@ void setup()
     digitalWrite(BUZZER_PIN, 0);
     pinMode(FAN, OUTPUT);
     digitalWrite(FAN, 0);
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     pinMode(FILAMENT_SENSOR, OUTPUT);
     digitalWrite(FILAMENT_SENSOR, 0);
 #endif
@@ -682,7 +671,7 @@ void setup()
 #ifdef PWM_TEST
     pwm_test();
 #endif
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     hx711Multi.begin(128);
 #endif
 
@@ -692,9 +681,7 @@ void setup()
 void loop()
 {
     enc.tick();
-#if MAX_SHRINK_MODE == 0
     buzzer.update();
-#endif
     servo.Update();
 
     noInterrupts();
@@ -705,7 +692,6 @@ void loop()
 
     interrupts();
 
-#if MAX_SHRINK_MODE == 0
     tmpTemp = (tmpTemp * 9 + analogRead(NTC_PIN)) / 10;
     if (tmpTemp <= ADC_MIN || tmpTemp >= ADC_MAX)
     {
@@ -715,9 +701,8 @@ void loop()
             dryer.state = NTC_ERROR;
         }
     }
-#endif
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     hx711Multi.readMassMulti();
     filamentCheck(sensorNum, hx711Multi.getMassMulti(sensorNum), dryer.state, prevSpoolMass);
     sensorNum++;
@@ -728,33 +713,25 @@ void loop()
 
     switch (dryer.state)
     {
-#if MAX_SHRINK_MODE == 0
     case NTC_ERROR:
         ntcErrorFlow();
         break;
-#endif
 
     case MENU:
         menuFlow();
         break;
 
-#if !(ENABLE_REMOTE_LOGS && AUTOPID_LOGS)
     case DRY:
         dryFlow();
         break;
-#endif
 
-#if ENABLE_REMOTE_LOGS == 0
     case STORAGE:
         storageFlow();
         break;
-#endif
 
-#if SCALES_MODULE_NUM == 0 && MAX_SHRINK_MODE == 0
     case AUTOPID:
         autoPidFlow();
         break;
-#endif
 
     default:
         break;
@@ -1007,7 +984,6 @@ void storageStart()
 
 void autoPidStart()
 {
-#if SCALES_MODULE_NUM == 0 && MAX_SHRINK_MODE == 0
     WDT(WDTO_500MS, 12);
 
     updateIDryerData();
@@ -1019,7 +995,6 @@ void autoPidStart()
     fanON(dryer.data.setFan);
 
     WDT_DISABLE();
-#endif
 }
 
 void updateIDryerData()
@@ -1103,9 +1078,7 @@ void piii(uint16_t time_ms)
 
 void async_piii(uint16_t time_ms)
 {
-#if MAX_SHRINK_MODE == 0
     buzzer.buzz(time_ms);
-#endif
 }
 
 void heaterOFF()
@@ -1219,11 +1192,7 @@ void pwm_test()
 
 void screenUpdate()
 {
-#if SCALES_MODULE_NUM == 0
-    if (dryer.data.flagScreenUpdate)
-        displayPrintMode();
-#endif
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     if (millis() - scaleTimer > MENU_SCALE_SWITCH_TIME)
     {
         scaleTimer = millis();
@@ -1239,6 +1208,11 @@ void screenUpdate()
         {
             displayPrintMode();
         }
+    }
+#else
+    if (dryer.data.flagScreenUpdate)
+    {
+        displayPrintMode();
     }
 #endif
 }
@@ -1414,9 +1388,9 @@ void calculateHeaterOnDelay(float output)
 {
     heaterOnAngle = math::pi * (1.0f - sqrtf(output)); // Преобразуем выход PID в угол для фазового управления
 
-    auto delay = zeroImpulsePeriodSec * heaterOnAngle / math::pi;                                   // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
-    constexpr auto minDelay = static_cast<float>(HEATER_IMPULSE_OFFSET_US) / math::usCountInSec;    // Минимальная задержка
-    auto maxDelay = zeroImpulsePeriodSec - minDelay;                                                // Максимальная задержка
+    auto delay = zeroImpulsePeriodSec * heaterOnAngle / math::pi;                                // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
+    constexpr auto minDelay = static_cast<float>(HEATER_IMPULSE_OFFSET_US) / math::usCountInSec; // Минимальная задержка
+    auto maxDelay = zeroImpulsePeriodSec - minDelay;                                             // Максимальная задержка
 
     heaterOnDelayUs = static_cast<uint16_t>(math::clamp(delay, minDelay, maxDelay) * math::usCountInSec); // Вычисляем задержку включения нагревателя в микросекундах
 }
@@ -1457,7 +1431,7 @@ void menuFlow()
         fanOFF();
     }
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)eeprom_read_word(&menuVal[DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)]))
     {
         hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)eeprom_read_word(&menuVal[DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)]);
@@ -1466,7 +1440,7 @@ void menuFlow()
 
     controlsHandler(menuPGM, menuVal, menuFunc, &subMenuM);
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
 
     if (millis() - scaleTimer > MENU_SCALE_SWITCH_TIME && subMenuM.parentID == 0)
     {
@@ -1488,7 +1462,7 @@ void menuFlow()
             displayPrint(&subMenuM);
         }
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
     }
 #endif
     WDT_DISABLE();
@@ -1634,9 +1608,7 @@ void autoPidFlow()
         WDT(WDTO_4S, 25);
 
         enc.tick();
-#if MAX_SHRINK_MODE == 0
         buzzer.update();
-#endif
 
         if (enc.hold()) // check user exit
         {
@@ -1738,7 +1710,7 @@ void smart_delay(uint16_t time_ms)
     delay(time_ms);
 }
 
-#if SCALES_MODULE_NUM > 0
+#if SCALES_MODULE_ENABLED
 void zero_set_by_num(uint8_t numSensor)
 {
     hx711Multi.zeroSetupMulti(numSensor);
@@ -1817,7 +1789,7 @@ void setSpool(uint8_t spool)
 }
 #endif
 
-#if SCALES_MODULE_NUM > 0
+#if SCALES_MODULE_ENABLED
 void setSpool1()
 {
     setSpool(0);
@@ -1845,7 +1817,7 @@ void setSpool4()
 }
 #endif
 
-#if SCALES_MODULE_NUM != 0
+#if SCALES_MODULE_ENABLED
 void scaleShow()
 {
     WDT(WDTO_500MS, 20);
@@ -1865,7 +1837,6 @@ void scaleShow()
 void filamentCheck(uint8_t sensorNum, int16_t mass, State state, volatile uint16_t spoolMassArray[])
 {
 #ifdef FILAMENT_SENSOR_ON
-
     if (mass < 0)
     {
         filamentExpenseFlag[sensorNum] = ZERO;
