@@ -295,7 +295,7 @@ language, will not be displayed
 #define SENSOR_SHT31
 #endif
 
-#define ENABLE_REMOTE_LOGS 1
+#define ENABLE_REMOTE_LOGS 0
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
 #define DRY_LOGS 0
@@ -312,6 +312,7 @@ language, will not be displayed
 
 #if SCALES_MODULE_NUM != 0 && ENABLE_REMOTE_LOGS == 0
 #define SCALES_MODULE_ENABLED 1
+#define AUTOPID_MODE_ENABLED 0
 #else
 #define SCALES_MODULE_ENABLED 0
 #endif
