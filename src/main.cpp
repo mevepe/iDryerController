@@ -265,6 +265,7 @@ void screenUpdate();
 void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData);
 void drawElement(const char *text, uint16_t leftData, uint16_t rightData);
 void drawEditableElement(const char *text, uint16_t data, bool noValue = false, bool isActive = false, bool editMode = false);
+void resetMenuLineIndex();
 void drawLine(const char *text, int lineIndex, bool background = false, bool center = true, int x = 0, int backgroundX = 0);
 void ntcErrorFlow();
 /* 22 */ void menuFlow();
@@ -1206,7 +1207,7 @@ void drawHeader(const char *heading, uint16_t rightData1, uint16_t rightData2)
     char val[menuValueSize];
     constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
 
-    menuLineIndex = 1;
+    resetMenuLineIndex();
 
     drawLine(heading, menuLineIndex, false, false);
     snprintf(val, sizeof(val), "%03hu/%03hu", rightData1, rightData2);
@@ -1243,9 +1244,14 @@ void drawEditableElement(const char *text, uint16_t data, bool noValue, bool isA
         snprintf(val, sizeof(val), "%03hu", data);
     }
 
-    drawLine(val, menuLineIndex, isActive, false, menuValueBegin, editMode ? menuValueBegin : 0);
+    drawLine(val, menuLineIndex, isActive || editMode, false, menuValueBegin, editMode ? menuValueBegin : 0);
 
     menuLineIndex++;
+}
+
+void resetMenuLineIndex()
+{
+    menuLineIndex = 1;
 }
 
 void drawLine(const char *text, int lineIndex, bool background, bool center, int x, int backgroundX)
@@ -1850,15 +1856,32 @@ void setSpool4()
 void scaleShow()
 {
     WDT(WDTO_500MS, 20);
-    uint8_t stringNum = menuId(DefMenu::SCALES_COIL_1);
+
+    auto displayScale = [](DefMenu scaleId, uint8_t sensorId)
+    {
+        auto coilMass = optional_round(hx711Multi.getMassMulti(sensorId));
+        auto coilThreshold = coilMass < FILAMENT_SENSOR_MASS;
+        drawEditableElement(printMenuItem(scaleId), coilMass, false, false, coilThreshold);
+    };
+
     oled.firstPage();
     do
     {
-        for (uint8_t i = 0; i < SCALES_MODULE_NUM; i++)
-        {
-            snprintf(serviceString, sizeof(serviceString), "%10s %5d", printMenuItem(stringNum + i * 3), (uint16_t)hx711Multi.getMassMulti(i));
-            drawLine(serviceString, i + 1, hx711Multi.getMassMulti(i) < FILAMENT_SENSOR_MASS, true, 0, 96);
-        }
+        resetMenuLineIndex();
+
+#if SCALES_MODULE_NUM > 0
+        displayScale(DefMenu::SCALES_COIL_1, 0);
+#endif
+
+#if SCALES_MODULE_NUM > 1
+        displayScale(DefMenu::SCALES_COIL_2, 1);
+#endif
+#if SCALES_MODULE_NUM > 2
+        displayScale(DefMenu::SCALES_COIL_3, 2);
+#endif
+#if SCALES_MODULE_NUM > 3
+        displayScale(DefMenu::SCALES_COIL_4, 3);
+#endif
     } while (oled.nextPage());
     WDT_DISABLE();
 }
