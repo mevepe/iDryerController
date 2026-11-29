@@ -262,8 +262,6 @@ void getData();
 void setPoint();
 void calculateHeaterOnDelay(float output);
 void screenUpdate();
-void drawHeader(const char *heading);
-void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData1, uint16_t rightData2);
 void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData);
 void drawElement(const char *text, uint16_t leftData, uint16_t rightData);
 void drawEditableElement(const char *text, uint16_t data, bool noValue = false, bool isActive = false, bool editMode = false);
@@ -442,9 +440,7 @@ void displayPrint(struct subMenu *subMenu)
     {
         uint8_t maxPos = SCREEN_LINES - MENU_HEADER < subMenu->membersQuantity ? SCREEN_LINES - MENU_HEADER : subMenu->membersQuantity;
 
-        drawHeader(printMenuItem(subMenuM.parentID), optional_round(dryer.data.ntcTemp), optional_round(dryer.data.airHumidity), optional_round(dryer.data.airTempCorrected));
-
-        oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
+        drawHeader(printMenuItem(subMenuM.parentID), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airHumidity));
 
         for (uint8_t i = 0; i < maxPos; i++)
         {
@@ -483,16 +479,14 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
     oled.firstPage();
     do
     {
-        char val[12];
+        char val[11];
 
-        snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), optional_round(dryer.data.ntcTemp), dryer.data.setTemp);
-        drawLine(val, 1, false, false);
-        snprintf(val, sizeof(val), "%2hu/%2hu", tuner.getCycle(), AUTOPID_ATTEMPT);
-        drawLine(val, 1, true, false, 88);
+        snprintf(val, sizeof(val), "P%1hu %02hu/%02hu", uint8_t(dryer.GetOutput() > 0.0f), tuner.getCycle(), AUTOPID_ATTEMPT);
 
-        drawEditableElement(printMenuItem(DefMenu::PID_KP), uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
-        drawEditableElement(printMenuItem(DefMenu::PID_KI), uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
-        drawEditableElement(printMenuItem(DefMenu::PID_KD), uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
+        drawHeader(val, optional_round(dryer.data.ntcTemp), dryer.data.setTemp);
+        drawEditableElement(printMenuItem(DefMenu::PID_KP), optional_round(tuner.getKp() * DEF_PID_KP_DIV));
+        drawEditableElement(printMenuItem(DefMenu::PID_KI), optional_round(tuner.getKi() * DEF_PID_KI_DIV));
+        drawEditableElement(printMenuItem(DefMenu::PID_KD), optional_round(tuner.getKd() * DEF_PID_KD_DIV));
 
     } while (oled.nextPage());
 }
@@ -1203,16 +1197,7 @@ void screenUpdate()
 #endif
 }
 
-void drawHeader(const char *heading)
-{
-    menuLineIndex = 1;
-
-    drawLine(heading, menuLineIndex);
-
-    menuLineIndex++;
-}
-
-void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData1, uint16_t rightData2)
+void drawHeader(const char *heading, uint16_t rightData1, uint16_t rightData2)
 {
     constexpr uint8_t menuValueSize = 8;
     char val[menuValueSize];
@@ -1220,28 +1205,11 @@ void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData1, uin
 
     menuLineIndex = 1;
 
-    drawLine(heading, menuLineIndex);
-    snprintf(val, sizeof(val), "%03hu", leftData);
-    drawLine(val, menuLineIndex, false, false);
-    snprintf(val, sizeof(val), "%3hu/%03hu", rightData1, rightData2);
+    drawLine(heading, menuLineIndex, false, false);
+    snprintf(val, sizeof(val), "%03hu/%03hu", rightData1, rightData2);
     drawLine(val, menuLineIndex, false, false, menuValueBegin);
 
-    menuLineIndex++;
-}
-
-void drawHeader(const char *heading, uint16_t leftData, uint16_t rightData)
-{
-    constexpr uint8_t menuValueSize = 4;
-    char val[menuValueSize];
-    constexpr auto menuValueBegin = getMenuValueBegin(menuValueSize);
-
-    menuLineIndex = 1;
-
-    drawLine(heading, menuLineIndex);
-    snprintf(val, sizeof(val), "%03hu", leftData);
-    drawLine(val, menuLineIndex, false, false);
-    snprintf(val, sizeof(val), "%03hu", rightData);
-    drawLine(val, menuLineIndex, false, false, menuValueBegin);
+    oled.drawLine(0, LINE_HIGHT + 2, menuMaxWidth, LINE_HIGHT + 2);
 
     menuLineIndex++;
 }

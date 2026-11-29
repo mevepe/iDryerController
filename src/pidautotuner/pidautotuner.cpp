@@ -203,7 +203,7 @@ bool PIDAutotuner::isFinished()
 }
 
 // return number of tuning cycle
-int PIDAutotuner::getCycle()
+uint8_t PIDAutotuner::getCycle()
 {
   return i;
 }

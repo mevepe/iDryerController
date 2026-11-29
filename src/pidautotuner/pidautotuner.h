@@ -5,6 +5,8 @@
 #ifndef PIDAUTOTUNER_H
 #define PIDAUTOTUNER_H
 
+#include <Arduino.h>
+
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
@@ -52,7 +54,7 @@ public:
 
   bool isFinished(); // Is the tuning finished?
 
-  int getCycle(); // return tuning cycle
+  uint8_t getCycle(); // return tuning cycle
 
 private:
   float deltaTime = 0;
@@ -62,10 +64,10 @@ private:
   float minOutput = 0;
   float maxOutput = 0;
   ZNMode znMode = ZNModeNoOvershoot;
-  int cycles = 10;
+  uint8_t cycles = 10;
 
   // See startTuningLoop()
-  int i = 0;
+  uint8_t i = 0;
   bool output = false;
   float outputValue = 0;
   long microseconds = 0;
