@@ -48,7 +48,7 @@ void Servo::Update()
   {
     _prevLogTimeMs = _currentTimeMs;
 
-#if KASYAK_FINDER && SERVO_LOGS
+#if ENABLE_REMOTE_LOGS && SERVO_LOGS
     Serial.print(" t: ");
     Serial.print(_currentTimeMs);
     Serial.print(" s: ");

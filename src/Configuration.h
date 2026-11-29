@@ -295,7 +295,7 @@ language, will not be displayed
 #define SENSOR_SHT31
 #endif
 
-#define KASYAK_FINDER 0
+#define ENABLE_REMOTE_LOGS 0
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
 #define DRY_LOGS 1

@@ -26,13 +26,13 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 
-#if KASYAK_FINDER && DRY_LOGS
+#if ENABLE_REMOTE_LOGS && DRY_LOGS
 #define MAX_SHRINK_MODE 1
 #else
 #define MAX_SHRINK_MODE 0
 #endif
 
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
 #define DEBUG_PRINT(x) Serial.println(x)
 #else
 #define DEBUG_PRINT(x)
@@ -532,7 +532,7 @@ void setup()
     dryer.Init(&ntc, &sht);
 #endif
 
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
     Serial.begin(9600);
 #endif
 
@@ -738,13 +738,13 @@ void loop()
         menuFlow();
         break;
 
-#if !(KASYAK_FINDER && AUTOPID_LOGS)
+#if !(ENABLE_REMOTE_LOGS && AUTOPID_LOGS)
     case DRY:
         dryFlow();
         break;
 #endif
 
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     case STORAGE:
         storageFlow();
         break;
@@ -924,7 +924,7 @@ void mainDryStart()
 
 void plaDryStart()
 {
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_PLA_TEMPERATURE]);
     dryer.data.setTime = eeprom_read_word(&menuVal[DEF_PLA_TIME]);
     dryStart();
@@ -933,7 +933,7 @@ void plaDryStart()
 
 void petgDryStart()
 {
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_PETG_TEMPERATURE]);
     dryer.data.setTime = eeprom_read_word(&menuVal[DEF_PETG_TIME]);
     dryStart();
@@ -942,7 +942,7 @@ void petgDryStart()
 
 void absDryStart()
 {
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_ABS_TEMPERATURE]);
     dryer.data.setTime = eeprom_read_word(&menuVal[DEF_ABS_TIME]);
     dryStart();
@@ -984,7 +984,7 @@ void dryStart()
 
 void storageStart()
 {
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     WDT(WDTO_4S, 11);
     oldTimer = 0;
     scaleTimer = millis();
@@ -1297,7 +1297,7 @@ void setPoint()
     {
         calculateHeaterOnDelay(dryer.GetOutput());
 
-#if KASYAK_FINDER && AIR_PID_MANUAL_TUNE
+#if ENABLE_REMOTE_LOGS && AIR_PID_MANUAL_TUNE
         if (Serial.available())
         {
             auto input = Serial.readStringUntil('\n');
@@ -1326,7 +1326,7 @@ void setPoint()
         }
 #endif
 
-#if KASYAK_FINDER && HEATER_PID_MANUAL_TUNE
+#if ENABLE_REMOTE_LOGS && HEATER_PID_MANUAL_TUNE
         if (Serial.available())
         {
             auto input = Serial.readStringUntil('\n');
@@ -1355,7 +1355,7 @@ void setPoint()
         }
 #endif
 
-#if KASYAK_FINDER && DRY_LOGS
+#if ENABLE_REMOTE_LOGS && DRY_LOGS
         Serial.print(" t: ");
         Serial.print(dryer.data.timestamp);
 
@@ -1414,9 +1414,9 @@ void calculateHeaterOnDelay(float output)
 {
     heaterOnAngle = math::pi * (1.0f - sqrtf(output)); // Преобразуем выход PID в угол для фазового управления
 
-    auto delay = zeroImpulsePeriodSec * heaterOnAngle / math::pi;                                 // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
-    constexpr auto minDelay = static_cast<float>(HEATER_IMPULSE_OFFSET_US) / math::usCountInSec; // Минимальная задержка
-    auto maxDelay = zeroImpulsePeriodSec - minDelay;                                              // Максимальная задержка
+    auto delay = zeroImpulsePeriodSec * heaterOnAngle / math::pi;                                   // Вычисляем задержку включения нагревателя в секундах на основе угла и периода между пересечениями нуля
+    constexpr auto minDelay = static_cast<float>(HEATER_IMPULSE_OFFSET_US) / math::usCountInSec;    // Минимальная задержка
+    auto maxDelay = zeroImpulsePeriodSec - minDelay;                                                // Максимальная задержка
 
     heaterOnDelayUs = static_cast<uint16_t>(math::clamp(delay, minDelay, maxDelay) * math::usCountInSec); // Вычисляем задержку включения нагревателя в микросекундах
 }
@@ -1673,7 +1673,7 @@ void autoPidFlow()
         dryer.SetOutput(math::normalize(tuner.tunePID(dryer.data.ntcTemp, currentMicroseconds), minOutput, maxOutput));
         calculateHeaterOnDelay(dryer.GetOutput());
 
-#if KASYAK_FINDER && AUTOPID_LOGS
+#if ENABLE_REMOTE_LOGS && AUTOPID_LOGS
         Serial.print(" t: ");
         Serial.print(dryer.data.timestamp);
         Serial.print(" d: ");
@@ -1726,7 +1726,7 @@ void autoPidFlow()
 
 float optional_round(float value)
 {
-#if KASYAK_FINDER == 0
+#if ENABLE_REMOTE_LOGS == 0
     return round(value);
 #else
     return value;

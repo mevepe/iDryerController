@@ -41,7 +41,7 @@ namespace math::algorithms
     return _filterTerm;
   }
 
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
   float PIDController::GetTime() const
   {
     return _time;
@@ -101,7 +101,7 @@ namespace math::algorithms
   void PIDController::Process(float time, float value)
   {
     _outputUpdated = false;
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
     _time = time;
     _input = value;
 #endif
@@ -159,7 +159,7 @@ namespace math::algorithms
   {
     _outputUpdated = false;
     _resetOccured = true;
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
     _time = 0;
     _input = 0;
 #endif

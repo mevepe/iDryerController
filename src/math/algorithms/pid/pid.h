@@ -20,7 +20,7 @@ namespace math::algorithms
     // state
     bool _outputUpdated = false;
     bool _resetOccured = false;
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
     float _time = 0;
     float _input = 0;
 #endif
@@ -46,7 +46,7 @@ namespace math::algorithms
     float GetIntegralTerm() const;
     float GetDerivativeTerm() const;
     float GetFilterTerm() const;
-#if KASYAK_FINDER
+#if ENABLE_REMOTE_LOGS
     float GetTime() const;
     float GetInput() const;
 #endif
