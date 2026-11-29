@@ -76,8 +76,8 @@ const char i43[] PROGMEM = "SET";
 const char i44[] PROGMEM = "SPOOL2";
 #endif
 #if SCALES_MODULE_NUM > 2
-const char i45[] PROGMEM = "SPOOL3";
+const char i47[] PROGMEM = "SPOOL3";
 #endif
 #if SCALES_MODULE_NUM > 3
-const char i46[] PROGMEM = "SPOOL4";
+const char i50[] PROGMEM = "SPOOL4";
 #endif

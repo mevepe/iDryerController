@@ -826,7 +826,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     }
     if (subMenu->levelUpdate == UP)
     {
-        subMenu->parentID = readMenuItem(menu, subMenu->parentID).parentID;
+        subMenu->parentID = menuId(readMenuItem(menu, subMenu->parentID).parentID);
     }
 
     subMenu->levelUpdate = NOTHING;
@@ -837,7 +837,7 @@ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *sub
     for (uint8_t i = 0; i < menuSize; i++)
     {
         auto item = readMenuItem(menu, i);
-        if (item.parentID == subMenu->parentID && item.id != 0)
+        if (menuId(item.parentID) == subMenu->parentID && item.id != DefMenu::NONE)
         {
             subMenu->membersID[iCounter] = i;
             if (i == posTmp)

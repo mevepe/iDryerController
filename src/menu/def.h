@@ -31,6 +31,7 @@ enum class DefText : uint8_t
 
 enum class DefMenu : uint8_t
 {
+    NONE = 0,
     DRYING = 1,
     DRYING_TEMPERATURE,
     DRYING_TIME,
@@ -78,12 +79,18 @@ enum class DefMenu : uint8_t
 #endif
 #if SCALES_MODULE_NUM > 1
     SCALES_COIL_2 = 44,
+    COIL_2_TARA,
+    COIL_2_INSTALLATION,
 #endif
 #if SCALES_MODULE_NUM > 2
-    SCALES_COIL_3 = 45,
+    SCALES_COIL_3 = 47,
+    COIL_3_TARA,
+    COIL_3_INSTALLATION,
 #endif
 #if SCALES_MODULE_NUM > 3
-    SCALES_COIL_4 = 46,
+    SCALES_COIL_4 = 50,
+    COIL_4_TARA,
+    COIL_4_INSTALLATION,
 #endif
 };
 

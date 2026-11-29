@@ -76,8 +76,8 @@ const char i43[] PROGMEM = "УСТАНОВКА";
 const char i44[] PROGMEM = "КАТУШКА2";
 #endif
 #if SCALES_MODULE_NUM > 2
-const char i45[] PROGMEM = "КАТУШКА3";
+const char i47[] PROGMEM = "КАТУШКА3";
 #endif
 #if SCALES_MODULE_NUM > 3
-const char i46[] PROGMEM = "КАТУШКА4";
+const char i50[] PROGMEM = "КАТУШКА4";
 #endif
