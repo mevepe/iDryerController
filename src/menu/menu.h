@@ -16,13 +16,17 @@
 
 #define EEPROM_VALIDATION_VALUE 123
 
-struct menuS
+typedef void (*ptrFunc)();
+
+struct menuItem
 {
+    PGM_P text;
     uint8_t id;
     uint8_t parentID;
-    // const char *text;
     uint16_t min;
     uint16_t max;
+    uint16_t value;
+    ptrFunc function;
 };
 
 void dryStart();
@@ -72,276 +76,82 @@ PGM_P const serviceTxt[] PROGMEM = {
     s22,
 };
 
-PGM_P const menuTxt[] PROGMEM = {
-    i0,  // id: 0
-    i1,  // id: 1
-    i2,  // id: 2
-    i3,  // id: 3
-    i4,  // id: 4
-    i5,  // id: 5
-    i2,  // id: 6
-    i7,  // id: 7
-    i4,  // id: 8
-    i9,  // id: 9
-    i10, // id: 10
-    i2,  // id: 11
-    i3,  // id: 12
-    i4,  // id: 13
-    i14, // id: 14
-    i2,  // id: 15
-    i3,  // id: 16
-    i4,  // id: 17
-    i18, // id: 18
-    i2,  // id: 19
-    i3,  // id: 20
-    i4,  // id: 21
-    i22, // id: 22
-    i23, // id: 23
-    i24, // id: 24
-    i25, // id: 25
-    i26, // id: 26
-    i27, // id: 27
-    i28, // id: 28
-    i29, // id: 29
-    i2,  // id: 30
-    i4,  // id: 31
-    i31, // id: 32
-    i32, // id: 33
-    i33, // id: 34
-    i34, // id: 35
-    i35, // id: 36
-    i36, // id: 37
-    i37, // id: 38
+menuItem menuItems[] EEMEM = {
+    {i0, 0, 0, 0, 0, EEPROM_VALIDATION_VALUE, NULL},
+    {i1, 1, 0, 0, 0, 0, NULL},
+    {i2, 2, 1, 0, CE, 60, NULL},
+    {i3, 3, 1, 0, 1140, 240, NULL},
+    {i4, 4, 1, 0, 0, 0, &mainDryStart},
+    {i5, 5, 0, 0, 0, 0, NULL},
+    {i2, 6, 5, 0, CE, 35, NULL},
+    {i7, 7, 5, 5, 40, 15, NULL},
+    {i4, 8, 5, 0, 0, 0, &storageStart},
+    {i9, 9, 0, 0, 0, 0, NULL},
+    {i10, 10, 9, 0, 0, 0, NULL},
+    {i2, 11, 10, 45, CE, 55, NULL},
+    {i3, 12, 10, 120, 1140, 180, NULL},
+    {i4, 13, 10, 0, 0, 0, &plaDryStart},
+    {i14, 14, 9, 0, 0, 0, NULL},
+    {i2, 15, 14, 45, 100, 65, NULL},
+    {i3, 16, 14, 120, 1140, 240, NULL},
+    {i4, 17, 14, 0, 0, 0, &petgDryStart},
+    {i18, 18, 9, 0, 0, 0, NULL},
+    {i2, 19, 18, 45, CE, 90, NULL},
+    {i3, 20, 18, 120, 1140, 240, NULL},
+    {i4, 21, 18, 0, 0, 0, &absDryStart},
+    {i22, 22, 0, 0, 0, 0, NULL},
+    {i23, 23, 22, 0, 0, 0, NULL},
+    {i24, 24, 23, 0, 65535, 3, NULL},
+    {i25, 25, 23, 0, 65535, 8, NULL},
+    {i26, 26, 23, 0, 65535, 100, NULL},
+    {i27, 27, 23, 1, 65535, 333, NULL},
+    {i28, 28, 23, 1, 65535, 333, NULL},
+    {i29, 29, 23, 0, 0, 0, NULL},
+    {i2, 30, 29, 30, CE, 65, NULL},
+    {i4, 31, 29, 0, 0, 0, &autoPidStart},
+    {i31, 32, 22, 70, 100, 100, NULL},
+    {i32, 33, 22, 0, 50, 20, NULL},
+    {i33, 34, 22, 0, 0, 0, NULL},
+    {i34, 35, 34, 0, 60, 10, NULL},
+    {i35, 36, 34, 0, 10, 1, NULL},
+    {i36, 37, 34, 0, 90, 45, NULL},
+    {i37, 38, 34, 0, 0, 0, &servoTest},
 #if SCALES_MODULE_NUM > 0
-    i39, // id: 39
-    i40, // id: 40
-    i41, // id: 41
-    i42, // id: 42
+    {i39, 39, 0, 0, 0, 0, NULL},
+    {i40, 40, 39, 0, 0, 0, NULL},
+    {i41, 41, 40, 0, 500, 0, NULL},
+    {i42, 42, 40, 0, 0, 0, setSpool1},
 #endif
 #if SCALES_MODULE_NUM > 1
-    i43, // id: 43
-    i41, // id: 44
-    i42, // id: 45
+    {i43, 43, 39, 0, 0, 0, NULL},
+    {i41, 44, 43, 0, 500, 0, NULL},
+    {i42, 45, 43, 0, 0, 0, &setSpool2},
 #endif
 #if SCALES_MODULE_NUM > 2
-    i46, // id: 46
-    i41, // id: 47
-    i42, // id: 48
+    {i46, 46, 39, 0, 0, 0, NULL},
+    {i41, 47, 46, 0, 500, 0, NULL},
+    {i42, 48, 46, 0, 0, 0, &setSpool3},
 #endif
 #if SCALES_MODULE_NUM > 3
-    i49, // id: 49
-    i41, // id: 50
-    i42, // id: 51
+    {i49, 49, 39, 0, 0, 0, NULL},
+    {i41, 50, 49, 0, 500, 0, NULL},
+    {i42, 51, 49, 0, 0, 0, &setSpool4},
 #endif
 };
 
-const menuS menuPGM[] PROGMEM = {
-    {0, NULL, 0, 0}, // id: 0
-    {1, 0, 0, 0},    // id: 1
-#if CE == 100
-    {2, 1, 0, 100}, // id: 2
-#elif CE == 110
-    {2, 1, 0, 110}, // id: 2
-#endif
-    {3, 1, 0, 1140}, // id: 3
-    {4, 1, 0, 0},    // id: 4
-    {5, 0, 0, 0},    // id: 5
-#if CE == 100
-    {6, 5, 0, 100}, // id: 6
-#elif CE == 110
-    {6, 5, 0, 110}, // id: 6
-#endif
-    {7, 5, 5, 40}, // id: 7
-    {8, 5, 0, 0},  // id: 8
-    {9, 0, 0, 0},  // id: 9
-    {10, 9, 0, 0}, // id: 10
-#if CE == 100
-    {11, 10, 45, 100}, // id: 11
-#elif CE == 110
-    {11, 10, 45, 110}, // id: 11
-#endif
-    {12, 10, 120, 1140}, // id: 12
-    {13, 10, 0, 0},      // id: 13
-    {14, 9, 0, 0},       // id: 14
-    {15, 14, 45, 100},   // id: 15
-    {16, 14, 120, 1140}, // id: 16
-    {17, 14, 0, 0},      // id: 17
-    {18, 9, 0, 0},       // id: 18
-#if CE == 100
-    {19, 18, 45, 100}, // id: 19
-#elif CE == 110
-    {19, 18, 45, 110}, // id: 19
-#endif
-    {20, 18, 120, 1140}, // id: 20
-    {21, 18, 0, 0},      // id: 21
-    {22, 0, 0, 0},       // id: 22
-    {23, 22, 0, 0},      // id: 23
-    {24, 23, 0, 65535},  // id: 24
-    {25, 23, 0, 65535},  // id: 25
-    {26, 23, 0, 65535},  // id: 26
-    {27, 23, 1, 65535},  // id: 27
-    {28, 23, 1, 65535},  // id: 28
-    {29, 23, 0, 0},      // id: 29
-#if CE == 100
-    {30, 29, 30, 100}, // id: 30
-#elif CE == 110
-    {30, 29, 30, 110}, // id: 30
-#endif
-    {31, 29, 0, 0},    // id: 31
-    {32, 22, 70, 100}, // id: 32
-    {33, 22, 0, 50},   // id: 33
-    {34, 22, 0, 0},    // id: 34
-    {35, 34, 0, 60},   // id: 35
-    {36, 34, 0, 10},   // id: 36
-    {37, 34, 0, 90},   // id: 37
-    {38, 34, 0, 0},    // id: 38
-#if SCALES_MODULE_NUM > 0
-    {39, 0, 0, 0},    // id: 39
-    {40, 39, 0, 0},   // id: 40
-    {41, 40, 0, 500}, // id: 41
-    {42, 40, 0, 0},   // id: 42
-#endif
-#if SCALES_MODULE_NUM > 1
-    {43, 39, 0, 0},   // id: 43
-    {44, 43, 0, 500}, // id: 44
-    {45, 43, 0, 0},   // id: 45
-#endif
-#if SCALES_MODULE_NUM > 2
-    {46, 39, 0, 0},   // id: 46
-    {47, 46, 0, 500}, // id: 47
-    {48, 46, 0, 0},   // id: 48
-#endif
-#if SCALES_MODULE_NUM > 3
-    {49, 39, 0, 0},   // id: 49
-    {50, 49, 0, 500}, // id: 50
-    {51, 49, 0, 0},   // id: 51
-#endif
-};
+inline menuItem readMenuItem(const menuItem items[], uint8_t id)
+{
+    menuItem item;
+    eeprom_read_block(&item, &items[id], sizeof(item));
+    return item;
+}
 
-uint16_t menuVal[] EEMEM = {
-    EEPROM_VALIDATION_VALUE, // id: 0
-    0,                       // id: 1
-    60,                      // id: 2
-    240,                     // id: 3
-    0,                       // id: 4
-    0,                       // id: 5
-    35,                      // id: 6
-    15,                      // id: 7
-    0,                       // id: 8
-    0,                       // id: 9
-    0,                       // id: 10
-    55,                      // id: 11
-    180,                     // id: 12
-    0,                       // id: 13
-    0,                       // id: 14
-    65,                      // id: 15
-    240,                     // id: 16
-    0,                       // id: 17
-    0,                       // id: 18
-    90,                      // id: 19
-    240,                     // id: 20
-    0,                       // id: 21
-    0,                       // id: 22
-    0,                       // id: 23
-    3,                       // id: 24 Kp div100 (DEF_PID_KP_DIV)
-    8,                       // id: 25 Ki div10000 (DEF_PID_KI_DIV)
-    100,                     // id: 26 Kd div100 (DEF_PID_KD_DIV)
-    333,                     // id: 27 Kf div1000 (DEF_PID_KF_DIV)
-    333,                     // id: 28 min pid delta time div1000 (DEF_MIN_PID_DELTA_TIME_MS_DIV)
-    0,                       // id: 29 autopid
-    65,                      // id: 30 autopid temp
-    0,                       // id: 31 autopid start
-    100,                     // id: 32 airflow
-    20,                      // id: 33 delta
-    0,                       // id: 34
-    10,                      // id: 35 servo close duration
-    1,                       // id: 36 servo open duration
-    45,                      // id: 37 servo open angle
-    0,                       // id: 38
-#if SCALES_MODULE_NUM > 0
-    0, // id: 39
-    0, // id: 40
-    0, // id: 41
-    0, // id: 42
-#endif
-#if SCALES_MODULE_NUM > 1
-    0, // id: 43
-    0, // id: 44
-    0, // id: 45
-#endif
-#if SCALES_MODULE_NUM > 2
-    0, // id: 46
-    0, // id: 47
-    0, // id: 48
-#endif
-#if SCALES_MODULE_NUM > 3
-    0, // id: 49
-    0, // id: 50
-    0, // id: 51
-#endif
-};
+inline uint16_t readMenuValue(const menuItem items[], uint8_t id)
+{
+    return eeprom_read_word(&items[id].value);
+}
 
-typedef void (*ptrFunc)();
-
-const ptrFunc menuFunc[]{
-    NULL,          // id: 0
-    NULL,          // id: 1
-    NULL,          // id: 2
-    NULL,          // id: 3
-    &mainDryStart, // id: 4
-    NULL,          // id: 5
-    NULL,          // id: 6
-    NULL,          // id: 7
-    &storageStart, // id: 8
-    NULL,          // id: 9
-    NULL,          // id: 10
-    NULL,          // id: 11
-    NULL,          // id: 12
-    &plaDryStart,  // id: 13
-    NULL,          // id: 14
-    NULL,          // id: 15
-    NULL,          // id: 16
-    &petgDryStart, // id: 17
-    NULL,          // id: 18
-    NULL,          // id: 19
-    NULL,          // id: 20
-    &absDryStart,  // id: 21
-    NULL,          // id: 22
-    NULL,          // id: 23
-    NULL,          // id: 24
-    NULL,          // id: 25
-    NULL,          // id: 26
-    NULL,          // id: 27
-    NULL,          // id: 28
-    NULL,          // id: 29
-    NULL,          // id: 30
-    &autoPidStart, // id: 31
-    NULL,          // id: 32
-    NULL,          // id: 33
-    NULL,          // id: 34
-    NULL,          // id: 35
-    NULL,          // id: 36
-    NULL,          // id: 37
-    &servoTest,    // id: 38
-#if SCALES_MODULE_NUM > 0
-    NULL,      // id: 39
-    NULL,      // id: 40
-    NULL,      // id: 41
-    setSpool1, // id: 42
-#endif
-#if SCALES_MODULE_NUM > 1
-    NULL,       // id: 43
-    NULL,       // id: 44
-    &setSpool2, // id: 45
-#endif
-#if SCALES_MODULE_NUM > 2
-    NULL,       // id: 46
-    NULL,       // id: 47
-    &setSpool3, // id: 48
-#endif
-#if SCALES_MODULE_NUM > 3
-    NULL,       // id: 49
-    NULL,       // id: 50
-    &setSpool4, // id: 51
-#endif
-};
+inline void writeMenuValue(menuItem items[], uint8_t id, uint16_t value)
+{
+    eeprom_update_word(&items[id].value, value);
+}

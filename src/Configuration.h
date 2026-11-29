@@ -12,8 +12,8 @@
 04 void updateIDryerData();
 05
 06 void screen(struct subMenu *subMenu);
-07 void controlsHandler(const menuS constMenu[], uint16_t editableMenu[], const ptrFunc functionMenu[], struct subMenu *subMenu);
-08 void submenuHandler(const menuS constMenu[], uint8_t menuSize, struct subMenu *subMenu);
+07 void controlsHandler(menuItem menu[], struct subMenu *subMenu);
+08 void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu);
 09 void piii(uint16_t time_ms);
 10 void dryStart();
 11 void storageStart();

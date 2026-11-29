@@ -233,8 +233,8 @@ void fanON(int percent);
 /* 04 */ void updateIDryerData();
 /* 05 */
 /* 06 */ void screen(struct subMenu *subMenu);
-/* 07 */ void controlsHandler(const menuS constMenu[], uint16_t editableMenu[], const ptrFunc functionMenu[], struct subMenu *subMenu);
-/* 08 */ void submenuHandler(const menuS constMenu[], uint8_t menuSize, struct subMenu *subMenu);
+/* 07 */ void controlsHandler(menuItem menu[], struct subMenu *subMenu);
+/* 08 */ void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu);
 /* 09 */ void piii(uint16_t time_ms);
 void async_piii(uint16_t time_ms);
 void menuStart();
@@ -385,19 +385,27 @@ ISR(PCINT1_vect)
     }
 }
 
-char *printMenuItem(PGM_P const *text)
+char *printMenuText(PGM_P text)
 {
     static char buffer[22];
-    uint16_t ptr = pgm_read_word(text);
     uint8_t i = 0;
     do
     {
-        buffer[i] = (char)(pgm_read_byte(ptr++));
+        buffer[i] = (char)(pgm_read_byte(text++));
     } while (i++ != 22);
     return buffer;
 }
 
-//!! Передать menuPGM аргументом
+char *printMenuItem(PGM_P const *text)
+{
+    return printMenuText((PGM_P)pgm_read_word(text));
+}
+
+char *printMenuItem(uint8_t id)
+{
+    return printMenuText(readMenuItem(menuItems, id).text);
+}
+
 void displayPrint(struct subMenu *subMenu)
 {
     WDT(WDTO_1S, 16);
@@ -411,7 +419,7 @@ void displayPrint(struct subMenu *subMenu)
 
         uint8_t maxPos = SCREEN_LINES - MENU_HEADER < subMenu->membersQuantity ? SCREEN_LINES - MENU_HEADER : subMenu->membersQuantity;
 
-        drawLine(printMenuItem(&menuTxt[subMenuM.parentID]), 1, false, true, isTopLevelItem ? -10 : 0);
+        drawLine(printMenuItem(subMenuM.parentID), 1, false, true, isTopLevelItem ? -10 : 0);
 
         if (isTopLevelItem)
         {
@@ -424,14 +432,14 @@ void displayPrint(struct subMenu *subMenu)
         oled.drawLine(0, LINE_HIGHT + 2, 128, LINE_HIGHT + 2);
         for (uint8_t i = 0; i < maxPos; i++)
         {
-            drawLine(printMenuItem(&menuTxt[subMenuM.membersID[subMenuM.linesToScreen[i]]]), i + 2, false, false);
+            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[i]];
+            menuItem item = readMenuItem(menuItems, id);
+            drawLine(printMenuText(item.text), i + 2, false, false);
 
             char val[6] = {};
-            if (pgm_read_word(&menuPGM[subMenuM.membersID[subMenuM.linesToScreen[i]]].min) ||
-                pgm_read_word(&menuPGM[subMenuM.membersID[subMenuM.linesToScreen[i]]].max) ||
-                eeprom_read_word(&menuVal[subMenuM.membersID[subMenuM.linesToScreen[i]]]))
+            if (item.min || item.max || item.value)
             {
-                snprintf(val, sizeof(val), "%5u", eeprom_read_word(&menuVal[subMenuM.membersID[subMenuM.linesToScreen[i]]]));
+                snprintf(val, sizeof(val), "%5u", item.value);
             }
 
             drawLine(val, i + 2, subMenuM.pointerPos == i, false, 88, subMenu->changeVal ? 96 : 0);
@@ -459,7 +467,7 @@ void displayPrintMode()
         }
 
         char val[8];
-        drawLine(printMenuItem(&menuTxt[text]), 1);
+        drawLine(printMenuItem(text), 1);
 
         snprintf(val, sizeof(val), "%2hu", dryer.data.setTemp);
         drawLine(val, 1, false, false);
@@ -488,22 +496,22 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
     do
     {
         char val[12];
-        // drawLine(printMenuItem(&menuTxt[DEF_PID_AUTOPID]), 1);
+        // drawLine(printMenuItem(DEF_PID_AUTOPID), 1);
 
         snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), uint8_t(optional_round(dryer.data.ntcTemp)), dryer.data.setTemp);
         drawLine(val, 1, false, false);
         snprintf(val, sizeof(val), "%2hu/%2hu", tuner.getCycle(), AUTOPID_ATTEMPT);
         drawLine(val, 1, true, false, 88);
 
-        drawLine(printMenuItem(&menuTxt[DEF_PID_KP]), 2, false, false, 0);
+        drawLine(printMenuItem(DEF_PID_KP), 2, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
         drawLine(val, 2, false, false, 80);
 
-        drawLine(printMenuItem(&menuTxt[DEF_PID_KI]), 3, false, false, 0);
+        drawLine(printMenuItem(DEF_PID_KI), 3, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
         drawLine(val, 3, false, false, 80);
 
-        drawLine(printMenuItem(&menuTxt[DEF_PID_KD]), 4, false, false, 0);
+        drawLine(printMenuItem(DEF_PID_KD), 4, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
         drawLine(val, 4, false, false, 80);
     } while (oled.nextPage());
@@ -569,9 +577,9 @@ void setup()
 
     fanOFF();
 
-    menuSize = sizeof(menuTxt) / sizeof(menuTxt[0]);
+    menuSize = sizeof(menuItems) / sizeof(menuItems[0]);
 
-    uint16_t test = eeprom_read_word(&menuVal[0]);
+    uint16_t test = readMenuValue(menuItems, 0);
 
     if (test != EEPROM_VALIDATION_VALUE)
     {
@@ -738,25 +746,24 @@ void loop()
     }
 }
 
-void controlsHandler(const menuS constMenu[], uint16_t editableMenu[], const ptrFunc functionMenu[], struct subMenu *subMenu)
+void controlsHandler(menuItem menu[], struct subMenu *subMenu)
 {
     WDT(WDTO_250MS, 7);
     if (enc.click())
     {
         subMenuM.pointerUpdate = 1;
+        menuItem item = readMenuItem(menu, subMenu->membersID[subMenu->position]);
 
-        if (!pgm_read_word(&constMenu[subMenu->membersID[subMenu->position]].min) &&
-            !pgm_read_word(&constMenu[subMenu->membersID[subMenu->position]].max) &&
-            !functionMenu[subMenu->membersID[subMenu->position]]) // меню
+        if (!item.min && !item.max && !item.function) // меню
         {
             subMenu->level + 1 > subMenu->levelMax ? subMenu->level : subMenu->level++;
             subMenu->levelUpdate = DOWN;
         }
         else
         {
-            if (functionMenu[subMenu->membersID[subMenu->position]]) // подменю с функцией
+            if (item.function) // подменю с функцией
             {
-                functionMenu[subMenu->membersID[subMenu->position]]();
+                item.function();
             }
             else // подменю с изменяемыми параметрами
             {
@@ -794,14 +801,15 @@ void controlsHandler(const menuS constMenu[], uint16_t editableMenu[], const ptr
         }
         else
         {
-            uint16_t val = eeprom_read_word(&editableMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]]);
-            if (val + inc <=
-                pgm_read_word(&constMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]].max))
+            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
+            menuItem item = readMenuItem(menu, id);
+            uint16_t val = item.value;
+            if (val + inc <= item.max)
                 val += inc;
-            if (val > pgm_read_word(&constMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]].max))
-                val = pgm_read_word(&constMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]].max);
+            if (val > item.max)
+                val = item.max;
 
-            eeprom_write_word((uint16_t *)&editableMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]], val);
+            writeMenuValue(menu, id, val);
         }
         subMenu->pointerUpdate = true;
     }
@@ -818,19 +826,20 @@ void controlsHandler(const menuS constMenu[], uint16_t editableMenu[], const ptr
         }
         else
         {
-            uint16_t val = eeprom_read_word(&editableMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]]);
-            if ((int16_t)val - (int16_t)inc >=
-                (int16_t)pgm_read_word(&constMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]].min))
+            uint8_t id = subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]];
+            menuItem item = readMenuItem(menu, id);
+            uint16_t val = item.value;
+            if ((int16_t)val - (int16_t)inc >= (int16_t)item.min)
                 val -= inc;
 
-            eeprom_write_word((uint16_t *)&editableMenu[subMenuM.membersID[subMenuM.linesToScreen[subMenuM.pointerPos]]], val);
+            writeMenuValue(menu, id, val);
         }
         subMenu->pointerUpdate = true;
     }
     WDT_DISABLE();
 }
 
-void submenuHandler(const menuS constMenu[], uint8_t menuSize, struct subMenu *subMenu)
+void submenuHandler(const menuItem menu[], uint8_t menuSize, struct subMenu *subMenu)
 {
     WDT(WDTO_250MS, 8);
     uint8_t posTmp = subMenu->parentID;
@@ -843,7 +852,7 @@ void submenuHandler(const menuS constMenu[], uint8_t menuSize, struct subMenu *s
     }
     if (subMenu->levelUpdate == UP)
     {
-        subMenu->parentID = pgm_read_byte(&constMenu[subMenu->parentID].parentID);
+        subMenu->parentID = readMenuItem(menu, subMenu->parentID).parentID;
     }
 
     subMenu->levelUpdate = NOTHING;
@@ -853,7 +862,8 @@ void submenuHandler(const menuS constMenu[], uint8_t menuSize, struct subMenu *s
 
     for (uint8_t i = 0; i < menuSize; i++)
     {
-        if (pgm_read_byte(&constMenu[i].parentID) == subMenu->parentID && pgm_read_byte(&constMenu[i].id) != 0)
+        menuItem item = readMenuItem(menu, i);
+        if (item.parentID == subMenu->parentID && item.id != 0)
         {
             subMenu->membersID[iCounter] = i;
             if (i == posTmp)
@@ -894,16 +904,16 @@ void screen(struct subMenu *subMenu)
 
 void mainDryStart()
 {
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_DRYING_TEMPERATURE]);
-    dryer.data.setTime = eeprom_read_word(&menuVal[DEF_DRYING_TIME]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_DRYING_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DEF_DRYING_TIME);
     dryStart();
 }
 
 void plaDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_PLA_TEMPERATURE]);
-    dryer.data.setTime = eeprom_read_word(&menuVal[DEF_PLA_TIME]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_PLA_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DEF_PLA_TIME);
     dryStart();
 #endif
 }
@@ -911,8 +921,8 @@ void plaDryStart()
 void petgDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_PETG_TEMPERATURE]);
-    dryer.data.setTime = eeprom_read_word(&menuVal[DEF_PETG_TIME]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_PETG_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DEF_PETG_TIME);
     dryStart();
 #endif
 }
@@ -920,8 +930,8 @@ void petgDryStart()
 void absDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_ABS_TEMPERATURE]);
-    dryer.data.setTime = eeprom_read_word(&menuVal[DEF_ABS_TIME]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_ABS_TEMPERATURE);
+    dryer.data.setTime = readMenuValue(menuItems, DEF_ABS_TIME);
     dryStart();
 #endif
 }
@@ -961,7 +971,6 @@ void dryStart()
 
 void storageStart()
 {
-#if ENABLE_REMOTE_LOGS == 0
     WDT(WDTO_4S, 11);
     oldTimer = 0;
     scaleTimer = millis();
@@ -973,13 +982,10 @@ void storageStart()
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.flagScreenUpdate = true;
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_STORAGE_TEMPERATURE]);
-    dryer.data.setHumidity = eeprom_read_word(&menuVal[DEF_STORAGE_HUMIDITY]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_STORAGE_TEMPERATURE);
+    dryer.data.setHumidity = readMenuValue(menuItems, DEF_STORAGE_HUMIDITY);
 
     WDT_DISABLE();
-#else
-    menuStart();
-#endif
 }
 
 void autoPidStart()
@@ -991,7 +997,7 @@ void autoPidStart()
     dryer.state = AUTOPID;
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
-    dryer.data.setTemp = eeprom_read_word(&menuVal[DEF_AUTOPID_TEMPERATURE]);
+    dryer.data.setTemp = readMenuValue(menuItems, DEF_AUTOPID_TEMPERATURE);
     fanON(dryer.data.setFan);
 
     WDT_DISABLE();
@@ -1002,15 +1008,15 @@ void updateIDryerData()
     WDT(WDTO_250MS, 4);
     dryer.Reset();
 
-    auto kp = eeprom_read_word(&menuVal[DEF_PID_KP]) / DEF_PID_KP_DIV;
-    auto ki = eeprom_read_word(&menuVal[DEF_PID_KI]) / DEF_PID_KI_DIV;
-    auto kd = eeprom_read_word(&menuVal[DEF_PID_KD]) / DEF_PID_KD_DIV;
-    auto kf = eeprom_read_word(&menuVal[DEF_PID_KF]) / DEF_PID_KF_DIV;
-    auto minDeltaTime = eeprom_read_word(&menuVal[DEF_MIN_PID_DELTA_TIME_MS]) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
+    auto kp = readMenuValue(menuItems, DEF_PID_KP) / DEF_PID_KP_DIV;
+    auto ki = readMenuValue(menuItems, DEF_PID_KI) / DEF_PID_KI_DIV;
+    auto kd = readMenuValue(menuItems, DEF_PID_KD) / DEF_PID_KD_DIV;
+    auto kf = readMenuValue(menuItems, DEF_PID_KF) / DEF_PID_KF_DIV;
+    auto minDeltaTime = readMenuValue(menuItems, DEF_MIN_PID_DELTA_TIME_MS) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
 
-    dryer.data.deltaT = eeprom_read_word(&menuVal[DEF_SETTINGS_DELTA]);
-    dryer.data.setHumidity = eeprom_read_word(&menuVal[DEF_STORAGE_HUMIDITY]);
-    dryer.data.setFan = eeprom_read_word(&menuVal[DEF_SETTINGS_BLOWING]);
+    dryer.data.deltaT = readMenuValue(menuItems, DEF_SETTINGS_DELTA);
+    dryer.data.setHumidity = readMenuValue(menuItems, DEF_STORAGE_HUMIDITY);
+    dryer.data.setFan = readMenuValue(menuItems, DEF_SETTINGS_BLOWING);
 
     dryer.airPid.SetMinDeltaTime(minDeltaTime);
     dryer.airPid.SetFilterGain(kf);
@@ -1021,7 +1027,7 @@ void updateIDryerData()
     dryer.heaterPid.SetDerivativeGain(kd);
     dryer.heaterPid.SetFilterGain(kf);
 
-    servo.Set(eeprom_read_word(&menuVal[DEF_SERVO_CLOSED]), eeprom_read_word(&menuVal[DEF_SERVO_OPEN]), eeprom_read_word(&menuVal[DEF_SERVO_CORNER]));
+    servo.Set(readMenuValue(menuItems, DEF_SERVO_CLOSED), readMenuValue(menuItems, DEF_SERVO_OPEN), readMenuValue(menuItems, DEF_SERVO_CORNER));
     WDT_DISABLE();
 }
 
@@ -1181,7 +1187,7 @@ void pwm_test()
             {
                 snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(&serviceTxt[DEF_T_FREQUENCY]), frequency);
                 drawLine(serviceString, 2);
-                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(&menuTxt[DEF_SETTINGS_BLOWING]), k);
+                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(DEF_SETTINGS_BLOWING), k);
                 drawLine(serviceString, 3);
             } while (oled.nextPage());
             smart_delay(3000);
@@ -1432,16 +1438,15 @@ void menuFlow()
     }
 
 #if SCALES_MODULE_ENABLED
-    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)eeprom_read_word(&menuVal[DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)]))
+    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)readMenuValue(menuItems, DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)))
     {
-        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)eeprom_read_word(&menuVal[DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)]);
+        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)readMenuValue(menuItems, DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3));
     }
 #endif
 
-    controlsHandler(menuPGM, menuVal, menuFunc, &subMenuM);
+    controlsHandler(menuItems, &subMenuM);
 
 #if SCALES_MODULE_ENABLED
-
     if (millis() - scaleTimer > MENU_SCALE_SWITCH_TIME && subMenuM.parentID == 0)
     {
         scaleShow();
@@ -1451,7 +1456,7 @@ void menuFlow()
 #endif
         if (subMenuM.levelUpdate)
         {
-            submenuHandler(menuPGM, menuSize, &subMenuM);
+            submenuHandler(menuItems, menuSize, &subMenuM);
             screen(&subMenuM);
             displayPrint(&subMenuM);
         }
@@ -1461,7 +1466,6 @@ void menuFlow()
             screen(&subMenuM);
             displayPrint(&subMenuM);
         }
-
 #if SCALES_MODULE_ENABLED
     }
 #endif
@@ -1680,9 +1684,9 @@ void autoPidFlow()
     heaterOFF();
     fanMAX();
 
-    eeprom_update_word(&menuVal[DEF_PID_KP], uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
-    eeprom_update_word(&menuVal[DEF_PID_KI], uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
-    eeprom_update_word(&menuVal[DEF_PID_KD], uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
+    writeMenuValue(menuItems, DEF_PID_KP, uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
+    writeMenuValue(menuItems, DEF_PID_KI, uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
+    writeMenuValue(menuItems, DEF_PID_KD, uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
 
     updateIDryerData();
 
@@ -1787,14 +1791,11 @@ void setSpool(uint8_t spool)
 
     WDT(WDTO_8S, 22);
 }
-#endif
 
-#if SCALES_MODULE_ENABLED
 void setSpool1()
 {
     setSpool(0);
 }
-#endif
 
 #if SCALES_MODULE_NUM > 1
 void setSpool2()
@@ -1817,7 +1818,6 @@ void setSpool4()
 }
 #endif
 
-#if SCALES_MODULE_ENABLED
 void scaleShow()
 {
     WDT(WDTO_500MS, 20);
@@ -1827,7 +1827,7 @@ void scaleShow()
     {
         for (uint8_t i = 0; i < SCALES_MODULE_NUM; i++)
         {
-            snprintf(serviceString, sizeof(serviceString), "%10s %5d", printMenuItem(&menuTxt[stringNum + i * 3]), (uint16_t)hx711Multi.getMassMulti(i));
+            snprintf(serviceString, sizeof(serviceString), "%10s %5d", printMenuItem(stringNum + i * 3), (uint16_t)hx711Multi.getMassMulti(i));
             drawLine(serviceString, i + 1, hx711Multi.getMassMulti(i) < FILAMENT_SENSOR_MASS, true, 0, 96);
         }
     } while (oled.nextPage());

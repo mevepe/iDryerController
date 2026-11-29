@@ -62,6 +62,8 @@ You’ll need a USBASP programmer.
 
 #### 2.2 Flash EEPROM
 
+After updating to this firmware version, flash the EEPROM using the command below. The menu data layout has changed, so saved menu values will be reset.
+
 === "Atmega328P"
 
     ```
