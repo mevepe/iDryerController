@@ -459,11 +459,11 @@ void displayPrintMode()
         uint8_t text = 0;
         if (dryer.state == DRY)
         {
-            text = DEF_MENU_DRYING;
+            text = menuId(DefMenu::DRYING);
         }
         if (dryer.state == STORAGE)
         {
-            text = DEF_MENU_STORAGE;
+            text = menuId(DefMenu::STORAGE);
         }
 
         char val[8];
@@ -471,18 +471,18 @@ void displayPrintMode()
 
         snprintf(val, sizeof(val), "%2hu", dryer.data.setTemp);
         drawLine(val, 1, false, false);
-        snprintf(val, sizeof(val), "%3hu", text == DEF_MENU_DRYING ? dryer.data.setTime : dryer.data.setHumidity);
+        snprintf(val, sizeof(val), "%3hu", text == menuId(DefMenu::DRYING) ? dryer.data.setTime : dryer.data.setHumidity);
         drawLine(val, 1, true, false, 104);
 
-        drawLine(printMenuItem(&serviceTxt[6]), 2, false, false, 0);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::AIR)]), 2, false, false, 0);
         snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.airTempCorrected)), uint8_t(optional_round(dryer.data.airTemp)));
         drawLine(val, 2, false, false, 72);
 
-        drawLine(printMenuItem(&serviceTxt[7]), 3, false, false, 0);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::HEATER)]), 3, false, false, 0);
         snprintf(val, sizeof(val), "%3hu/%03hu", uint8_t(optional_round(dryer.data.ntcTemp)), uint8_t(optional_round(dryer.GetSetpoint())));
         drawLine(val, 3, false, false, 72);
 
-        drawLine(printMenuItem(&serviceTxt[8]), 4, false, false, 0);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::HUMIDITY)]), 4, false, false, 0);
         snprintf(val, sizeof(val), "%3hu", uint8_t(optional_round(dryer.data.airHumidity)));
         drawLine(val, 4, false, false, 104);
     } while (oled.nextPage());
@@ -496,22 +496,22 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
     do
     {
         char val[12];
-        // drawLine(printMenuItem(DEF_PID_AUTOPID), 1);
+        // drawLine(printMenuItem(menuId(DefMenu::PID_AUTOPID)), 1);
 
         snprintf(val, sizeof(val), "P%1hu %03hu/%03hu", uint8_t(dryer.GetOutput() > 0.0f), uint8_t(optional_round(dryer.data.ntcTemp)), dryer.data.setTemp);
         drawLine(val, 1, false, false);
         snprintf(val, sizeof(val), "%2hu/%2hu", tuner.getCycle(), AUTOPID_ATTEMPT);
         drawLine(val, 1, true, false, 88);
 
-        drawLine(printMenuItem(DEF_PID_KP), 2, false, false, 0);
+        drawLine(printMenuItem(menuId(DefMenu::PID_KP)), 2, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
         drawLine(val, 2, false, false, 80);
 
-        drawLine(printMenuItem(DEF_PID_KI), 3, false, false, 0);
+        drawLine(printMenuItem(menuId(DefMenu::PID_KI)), 3, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
         drawLine(val, 3, false, false, 80);
 
-        drawLine(printMenuItem(DEF_PID_KD), 4, false, false, 0);
+        drawLine(printMenuItem(menuId(DefMenu::PID_KD)), 4, false, false, 0);
         snprintf(val, sizeof(val), "%6hu", uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
         drawLine(val, 4, false, false, 80);
     } while (oled.nextPage());
@@ -568,9 +568,9 @@ void setup()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(&serviceTxt[DEF_T_AYRA]), 1);
-        drawLine(printMenuItem(&serviceTxt[DEF_T_VERSION]), 2);
-        drawLine(printMenuItem(&serviceTxt[DEF_T_VER]), 3);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::AYRA)]), 1);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::VERSION)]), 2);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::VER)]), 3);
     } while (oled.nextPage());
 
     smart_delay(3000);
@@ -596,7 +596,7 @@ void setup()
 
         do
         {
-            drawLine(printMenuItem(&serviceTxt[DEF_T_ERROR]), 1, true);
+            drawLine(printMenuItem(&serviceTxt[textId(DefText::ERROR)]), 1, true);
 
             uint8_t charCounter = 0;
             for (uint8_t i = 0; i < sizeof(errorCode) * 8; i++)
@@ -904,16 +904,16 @@ void screen(struct subMenu *subMenu)
 
 void mainDryStart()
 {
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_DRYING_TEMPERATURE);
-    dryer.data.setTime = readMenuValue(menuItems, DEF_DRYING_TIME);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::DRYING_TEMPERATURE));
+    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::DRYING_TIME));
     dryStart();
 }
 
 void plaDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_PLA_TEMPERATURE);
-    dryer.data.setTime = readMenuValue(menuItems, DEF_PLA_TIME);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::PLA_TEMPERATURE));
+    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::PLA_TIME));
     dryStart();
 #endif
 }
@@ -921,8 +921,8 @@ void plaDryStart()
 void petgDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_PETG_TEMPERATURE);
-    dryer.data.setTime = readMenuValue(menuItems, DEF_PETG_TIME);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::PETG_TEMPERATURE));
+    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::PETG_TIME));
     dryStart();
 #endif
 }
@@ -930,8 +930,8 @@ void petgDryStart()
 void absDryStart()
 {
 #if ENABLE_REMOTE_LOGS == 0
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_ABS_TEMPERATURE);
-    dryer.data.setTime = readMenuValue(menuItems, DEF_ABS_TIME);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::ABS_TEMPERATURE));
+    dryer.data.setTime = readMenuValue(menuItems, menuId(DefMenu::ABS_TIME));
     dryStart();
 #endif
 }
@@ -982,8 +982,8 @@ void storageStart()
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.flagScreenUpdate = true;
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_STORAGE_TEMPERATURE);
-    dryer.data.setHumidity = readMenuValue(menuItems, DEF_STORAGE_HUMIDITY);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::STORAGE_TEMPERATURE));
+    dryer.data.setHumidity = readMenuValue(menuItems, menuId(DefMenu::STORAGE_HUMIDITY));
 
     WDT_DISABLE();
 }
@@ -997,7 +997,7 @@ void autoPidStart()
     dryer.state = AUTOPID;
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
-    dryer.data.setTemp = readMenuValue(menuItems, DEF_AUTOPID_TEMPERATURE);
+    dryer.data.setTemp = readMenuValue(menuItems, menuId(DefMenu::AUTOPID_TEMPERATURE));
     fanON(dryer.data.setFan);
 
     WDT_DISABLE();
@@ -1008,15 +1008,15 @@ void updateIDryerData()
     WDT(WDTO_250MS, 4);
     dryer.Reset();
 
-    auto kp = readMenuValue(menuItems, DEF_PID_KP) / DEF_PID_KP_DIV;
-    auto ki = readMenuValue(menuItems, DEF_PID_KI) / DEF_PID_KI_DIV;
-    auto kd = readMenuValue(menuItems, DEF_PID_KD) / DEF_PID_KD_DIV;
-    auto kf = readMenuValue(menuItems, DEF_PID_KF) / DEF_PID_KF_DIV;
-    auto minDeltaTime = readMenuValue(menuItems, DEF_MIN_PID_DELTA_TIME_MS) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
+    auto kp = readMenuValue(menuItems, menuId(DefMenu::PID_KP)) / DEF_PID_KP_DIV;
+    auto ki = readMenuValue(menuItems, menuId(DefMenu::PID_KI)) / DEF_PID_KI_DIV;
+    auto kd = readMenuValue(menuItems, menuId(DefMenu::PID_KD)) / DEF_PID_KD_DIV;
+    auto kf = readMenuValue(menuItems, menuId(DefMenu::PID_KF)) / DEF_PID_KF_DIV;
+    auto minDeltaTime = readMenuValue(menuItems, menuId(DefMenu::MIN_PID_DELTA_TIME_MS)) / DEF_MIN_PID_DELTA_TIME_MS_DIV;
 
-    dryer.data.deltaT = readMenuValue(menuItems, DEF_SETTINGS_DELTA);
-    dryer.data.setHumidity = readMenuValue(menuItems, DEF_STORAGE_HUMIDITY);
-    dryer.data.setFan = readMenuValue(menuItems, DEF_SETTINGS_BLOWING);
+    dryer.data.deltaT = readMenuValue(menuItems, menuId(DefMenu::SETTINGS_DELTA));
+    dryer.data.setHumidity = readMenuValue(menuItems, menuId(DefMenu::STORAGE_HUMIDITY));
+    dryer.data.setFan = readMenuValue(menuItems, menuId(DefMenu::SETTINGS_BLOWING));
 
     dryer.airPid.SetMinDeltaTime(minDeltaTime);
     dryer.airPid.SetFilterGain(kf);
@@ -1027,7 +1027,7 @@ void updateIDryerData()
     dryer.heaterPid.SetDerivativeGain(kd);
     dryer.heaterPid.SetFilterGain(kf);
 
-    servo.Set(readMenuValue(menuItems, DEF_SERVO_CLOSED), readMenuValue(menuItems, DEF_SERVO_OPEN), readMenuValue(menuItems, DEF_SERVO_CORNER));
+    servo.Set(readMenuValue(menuItems, menuId(DefMenu::SERVO_CLOSED)), readMenuValue(menuItems, menuId(DefMenu::SERVO_OPEN)), readMenuValue(menuItems, menuId(DefMenu::SERVO_CORNER)));
     WDT_DISABLE();
 }
 
@@ -1185,9 +1185,9 @@ void pwm_test()
             oled.firstPage();
             do
             {
-                snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(&serviceTxt[DEF_T_FREQUENCY]), frequency);
+                snprintf(serviceString, sizeof(serviceString), "%s %6hu", printMenuItem(&serviceTxt[textId(DefText::FREQUENCY)]), frequency);
                 drawLine(serviceString, 2);
-                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(DEF_SETTINGS_BLOWING), k);
+                snprintf(serviceString, sizeof(serviceString), "%4s %6hu", printMenuItem(menuId(DefMenu::SETTINGS_BLOWING)), k);
                 drawLine(serviceString, 3);
             } while (oled.nextPage());
             smart_delay(3000);
@@ -1410,10 +1410,10 @@ void ntcErrorFlow()
     oled.firstPage();
     do
     {
-        drawLine(printMenuItem(&serviceTxt[DEF_T_ERROR]), 1, true);
-        drawLine(printMenuItem(&serviceTxt[DEF_T_CHECK]), 2, true);
-        drawLine(printMenuItem(&serviceTxt[DEF_T_THERMISTOR]), 3, true);
-        drawLine(printMenuItem(&serviceTxt[DEF_T_OVERLOAD]), 4, true);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::ERROR)]), 1, true);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::CHECK)]), 2, true);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::THERMISTOR)]), 3, true);
+        drawLine(printMenuItem(&serviceTxt[textId(DefText::OVERLOAD)]), 4, true);
     } while (oled.nextPage());
 
     while (digitalRead(encBut))
@@ -1438,9 +1438,9 @@ void menuFlow()
     }
 
 #if SCALES_MODULE_ENABLED
-    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)readMenuValue(menuItems, DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3)))
+    if (hx711Multi.tare[hx711Multi.sensorNum] != (uint8_t)readMenuValue(menuItems, menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3)))
     {
-        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)readMenuValue(menuItems, DEF_COIL_1_TARA + (hx711Multi.sensorNum * 3));
+        hx711Multi.tare[hx711Multi.sensorNum] = (uint8_t)readMenuValue(menuItems, menuId(DefMenu::COIL_1_TARA) + (hx711Multi.sensorNum * 3));
     }
 #endif
 
@@ -1684,9 +1684,9 @@ void autoPidFlow()
     heaterOFF();
     fanMAX();
 
-    writeMenuValue(menuItems, DEF_PID_KP, uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
-    writeMenuValue(menuItems, DEF_PID_KI, uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
-    writeMenuValue(menuItems, DEF_PID_KD, uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
+    writeMenuValue(menuItems, menuId(DefMenu::PID_KP), uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
+    writeMenuValue(menuItems, menuId(DefMenu::PID_KI), uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
+    writeMenuValue(menuItems, menuId(DefMenu::PID_KD), uint16_t(tuner.getKd() * DEF_PID_KD_DIV));
 
     updateIDryerData();
 
@@ -1734,11 +1734,11 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[DEF_T_SPOOL]), spool + 1);
+            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
             drawLine(serviceString, 2);
 
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[DEF_T_REMOVE]));
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[DEF_T_WEIGHT]));
+            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::REMOVE)]));
+            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[textId(DefText::WEIGHT)]));
             drawLine(serviceString, 3);
 
             snprintf(serviceString, sizeof(serviceString), "%2d ", 5 - i);
@@ -1750,9 +1750,9 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[DEF_T_SPOOL]), spool + 1);
+        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
         drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[DEF_T_SETUP]));
+        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::SETUP)]));
         drawLine(serviceString, 3);
     } while (oled.nextPage());
     smart_delay(1000);
@@ -1764,12 +1764,12 @@ void setSpool(uint8_t spool)
         oled.firstPage();
         do
         {
-            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[DEF_T_SPOOL]), spool + 1);
+            snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
             drawLine(serviceString, 1);
-            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[DEF_T_PUT]));
+            snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::PUT)]));
             drawLine(serviceString, 2);
-            snprintf(serviceString, sizeof(serviceString), "%s %4d", printMenuItem(&serviceTxt[DEF_T_WEIGHT]), 1000);
-            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[DEF_T_GRAM]));
+            snprintf(serviceString, sizeof(serviceString), "%s %4d", printMenuItem(&serviceTxt[textId(DefText::WEIGHT)]), 1000);
+            snprintf(serviceString, sizeof(serviceString), "%s %s", serviceString, printMenuItem(&serviceTxt[textId(DefText::GRAM)]));
             drawLine(serviceString, 3);
             snprintf(serviceString, sizeof(serviceString), "%2d ", 10 - i);
             drawLine(serviceString, 4);
@@ -1780,9 +1780,9 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[DEF_T_SETUP]));
+        snprintf(serviceString, sizeof(serviceString), "%s", printMenuItem(&serviceTxt[textId(DefText::SETUP)]));
         drawLine(serviceString, 2);
-        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[DEF_T_SPOOL]), spool + 1);
+        snprintf(serviceString, sizeof(serviceString), "%s %1d", printMenuItem(&serviceTxt[textId(DefText::SPOOL)]), spool + 1);
         drawLine(serviceString, 3);
     } while (oled.nextPage());
     smart_delay(800);
@@ -1821,7 +1821,7 @@ void setSpool4()
 void scaleShow()
 {
     WDT(WDTO_500MS, 20);
-    uint8_t stringNum = DEF_SCALES_COIL_1;
+    uint8_t stringNum = menuId(DefMenu::SCALES_COIL_1);
     oled.firstPage();
     do
     {
