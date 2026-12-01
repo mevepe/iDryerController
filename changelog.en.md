@@ -1,3 +1,13 @@
+## Pre-release 0.5.9 rc2
+
+* Reworked temperature regulation with cascaded PID control for air and heater temperatures, including integral anti-windup.
+* Added phase-angle heater power control synchronized to AC zero crossings.
+* Improved PID autotuning by adding a safe interval between heater switching cycles.
+* Reworked servo control with smooth movement, configurable PWM frequency, and an angle offset; open/close commands are ignored while the servo is moving.
+* Refactored the menu and changed its EEPROM settings format. Reflash the EEPROM after updating; saved menu values will be reset.
+* Russian language is now available in configurations with BME280 and PID autotuning, or BME280 and four scales.
+* Reworked timer-based signal generation for the heater and servo.
+
 ## 0.5.8
 
 Support for SHT31
