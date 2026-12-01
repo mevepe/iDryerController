@@ -300,8 +300,8 @@ language, will not be displayed
 #define ENABLE_REMOTE_LOGS 0
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
-#define DRY_LOGS 0
-#define SERVO_LOGS 1
+#define DRY_LOGS 1
+#define SERVO_LOGS 0
 #define AUTOPID_LOGS 0
 
 #if ENABLE_REMOTE_LOGS == 0
