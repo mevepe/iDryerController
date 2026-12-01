@@ -103,6 +103,11 @@ void Servo::Autotoggle()
 
 void Servo::Open()
 {
+  if (_state == MOVE)
+  {
+    return;
+  }
+
   _targetAngle = _openedAngle;
 
   OnMove();
@@ -110,6 +115,11 @@ void Servo::Open()
 
 void Servo::Close()
 {
+  if (_state == MOVE)
+  {
+    return;
+  }
+
   _targetAngle = _closedAngle;
 
   OnMove();
