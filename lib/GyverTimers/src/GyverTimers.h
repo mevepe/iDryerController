@@ -3,7 +3,7 @@
     Документация: https://alexgyver.ru/gyvertimers/
     GitHub: https://github.com/GyverLibs/GyverTimers
     Возможности:
-    - Поддерживаются все три таймера на ATmega328 и шесть таймеров на ATmega2560;		
+    - Поддерживаются все три таймера на ATmega328 и шесть таймеров на ATmega2560;
     - Настройка периода (мкс) и частоты (Гц) прерываний:
         - 8 бит таймеры: 61 Гц - 1 МГц (16 384 мкс.. 1 мкс);
         - 16 бит таймеры: 0.24 Гц - 1 МГц (4 200 000 мкс.. 1 мкс);
@@ -11,10 +11,10 @@
     - Функция возвращает точный установившийся период/частоту для отладки (частота ограничена разрешением таймера);
     - Поддержка многоканального режима работы: один таймер вызывает 2 (ATmega328) или
     3 (ATmega2560, таймеры 1, 3, 4, 5) прерывания с настраиваемым сдвигом по фазе 0-360 градусов;
-    - Настраиваемое действие аппаратного вывода таймера по прерыванию: высокий сигнал, низкий сигнал, переключение. 
+    - Настраиваемое действие аппаратного вывода таймера по прерыванию: высокий сигнал, низкий сигнал, переключение.
     Позволяет генерировать меандр (одно- и двухтактный);
     - Контроль работы таймера: старт/стоп/пауза/продолжить/инициализация;
-    
+
     Egor 'Nich1con' Zaharov for AlexGyver, alex@alexgyver.ru
     https://alexgyver.ru/
     MIT License
@@ -29,7 +29,7 @@
     v1.7 - поправлена документация
     v1.8 - исправлен баг с макс периодом
     v1.9 - исправлен баг с возвращаемым 2х периодом
-    v1.10 - добавлен флаг ready 
+    v1.10 - добавлен флаг ready
 */
 
 /*
@@ -45,7 +45,7 @@ Timer1	| 16 бит		| 0.24 Гц - 1 МГц	| 4 200 000.. 1 мкс	| CHANNEL_A	| 
 Timer2	| 8 бит			| 61 Гц - 1 МГц		| 16 384.. 1 мкс	| CHANNEL_A	| D11			| PB3	|
         | 				| 					| 					| CHANNEL_B	| D3			| PD3	|
 ----------------------------------------------------------------------------------------------------
-                        
+
 ------------------------------ Arduino MEGA 16 МГц (ATmega2560) -------------------------------------
 Таймер	| Разрядность	| Частоты			| Периоды			| Выходы	| Пин Arduino	| Пин МК|
 --------|---------------|-------------------|-------------------|-----------|---------------|-------|
@@ -90,8 +90,8 @@ Timer5	| 16 бит		| 0.24 Гц - 1 МГц	| 4 200 000.. 1 мкс	| CHANNEL_A	| 
     phaseShift(источник, фаза) - сдвинуть фазу канала на 0-360 градусов (у 8 бит таймеров двигается только канал B)
 */
 
-#define MAX_PERIOD_8 (1000000UL * 1024UL / F_CPU * 256UL)		// 16384 (61 Гц) на 16 МГц
-#define MAX_PERIOD_16 (1000000UL * 1024UL / F_CPU * 65536UL)	// 4194304 (0.24 Гц) на 16 МГц
+#define MAX_PERIOD_8 (1000000UL * 1024UL / F_CPU * 256UL)    // 16384 (61 Гц) на 16 МГц
+#define MAX_PERIOD_16 (1000000UL * 1024UL / F_CPU * 65536UL) // 4194304 (0.24 Гц) на 16 МГц
 
 #ifndef GyverTimers_h
 #define GyverTimers_h
@@ -106,305 +106,314 @@ Timer5	| 16 бит		| 0.24 Гц - 1 МГц	| 4 200 000.. 1 мкс	| CHANNEL_A	| 
 #define CLEAR_PIN 0x02
 #define SET_PIN 0x03
 
-#define TIMER0_A  TIMER0_COMPA_vect
-#define TIMER0_B  TIMER0_COMPB_vect
-#define TIMER1_A  TIMER1_COMPA_vect
-#define TIMER1_B  TIMER1_COMPB_vect
-#define TIMER2_A  TIMER2_COMPA_vect
-#define TIMER2_B  TIMER2_COMPB_vect
+#define TIMER0_A TIMER0_COMPA_vect
+#define TIMER0_B TIMER0_COMPB_vect
+#define TIMER1_A TIMER1_COMPA_vect
+#define TIMER1_B TIMER1_COMPB_vect
+#define TIMER2_A TIMER2_COMPA_vect
+#define TIMER2_B TIMER2_COMPB_vect
 
 #if defined(__AVR_ATmega2560__)
-#define TIMER1_C  TIMER1_COMPC_vect
-#define TIMER3_A  TIMER3_COMPA_vect
-#define TIMER3_B  TIMER3_COMPB_vect
-#define TIMER3_C  TIMER3_COMPC_vect
-#define TIMER4_A  TIMER4_COMPA_vect
-#define TIMER4_B  TIMER4_COMPB_vect
-#define TIMER4_C  TIMER4_COMPC_vect
-#define TIMER5_A  TIMER5_COMPA_vect
-#define TIMER5_B  TIMER5_COMPB_vect
-#define TIMER5_C  TIMER5_COMPC_vect
+#define TIMER1_C TIMER1_COMPC_vect
+#define TIMER3_A TIMER3_COMPA_vect
+#define TIMER3_B TIMER3_COMPB_vect
+#define TIMER3_C TIMER3_COMPC_vect
+#define TIMER4_A TIMER4_COMPA_vect
+#define TIMER4_B TIMER4_COMPB_vect
+#define TIMER4_C TIMER4_COMPC_vect
+#define TIMER5_A TIMER5_COMPA_vect
+#define TIMER5_B TIMER5_COMPB_vect
+#define TIMER5_C TIMER5_COMPC_vect
 #endif
 
 #define GYVERTIMERS_INLINE
 /*inline __attribute__((always_inline))*/
 
 /* ================ Сlasses of timers ================ */
-class Timer_0 {                       					  // Timer 0
+class Timer_0
+{ // Timer 0
 public:
-    uint32_t setPeriod(uint32_t _timer0_period);          // Set timer period [us]
-    uint32_t setFrequency(uint32_t _timer0_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer0_frequency);  	  // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled
-	
+    uint32_t setPeriod(uint32_t _timer0_period);       // Set timer period [us]
+    uint32_t setFrequency(uint32_t _timer0_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer0_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);           // Enable timer interrupt , channel A or B 
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                   				  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                 				      // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                   					  // Disable timer clock , and cleaning the counter
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                  				  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);               			      // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output 
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
 private:
-    uint8_t _timer0_clock = 0x00;           			  // Variable to store timer clock settings
+    uint8_t _timer0_clock = 0x00; // Variable to store timer clock settings
 };
 
-class Timer_1 {                      					  // Timer 1
+class Timer_1
+{ // Timer 1
 public:
-    uint32_t setPeriod(uint32_t _timer1_period);      	  // Set timer period [Hz]
-    uint32_t setFrequency(uint32_t _timer1_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer1_frequency);     // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled	
-	
+    uint32_t setPeriod(uint32_t _timer1_period);       // Set timer period [Hz]
+    uint32_t setFrequency(uint32_t _timer1_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer1_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);       	  // Enable timer interrupt , channel A or B 
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                   				  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                    				  // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                    				  // Disable timer clock , and cleaning the counter	
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                   				  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);                  			  // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output  
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
+    GYVERTIMERS_INLINE
+    bool isRunning(); // Return true, if timer is running
+
 private:
-    uint8_t _timer1_clock = 0x00;             			  // Variable to store timer clock settings
+    uint8_t _timer1_clock = 0x00; // Variable to store timer clock settings
 };
 
-class Timer_2 {                       					  // Timer 2
+class Timer_2
+{ // Timer 2
 public:
-    uint32_t setPeriod(uint32_t _timer2_period);      	  // Set timer period [Hz]
-    uint32_t setFrequency(uint32_t _timer2_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer2_frequency);     // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled
-	
+    uint32_t setPeriod(uint32_t _timer2_period);       // Set timer period [Hz]
+    uint32_t setFrequency(uint32_t _timer2_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer2_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);      	  // Enable timer interrupt , channel A or B 
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                   				  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                 				      // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                    				  // Disable timer clock , and cleaning the counter
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                  				  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);                  			  // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output  
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
 private:
-    uint8_t _timer2_clock = 0x00;             			  // Variable to store timer clock settings	
+    uint8_t _timer2_clock = 0x00; // Variable to store timer clock settings
 };
 
 #if defined(__AVR_ATmega2560__)
-class Timer_3 {                       					  // Timer 3
+class Timer_3
+{ // Timer 3
 public:
-    uint32_t setPeriod(uint32_t _timer3_period);     	  // Set timer period [Hz]
-    uint32_t setFrequency(uint32_t _timer3_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer3_frequency);     // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled
-	
+    uint32_t setPeriod(uint32_t _timer3_period);       // Set timer period [Hz]
+    uint32_t setFrequency(uint32_t _timer3_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer3_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);       	  // Enable timer interrupt , channel A or B
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                  					  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                   				  // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                    				  // Disable timer clock , and cleaning the counter
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                   				  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);                				  // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output 
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
 private:
-    uint8_t _timer3_clock = 0x00;             			  // Variable to store timer clock settings
+    uint8_t _timer3_clock = 0x00; // Variable to store timer clock settings
 };
 
-class Timer_4 {                      					  // Timer 4
+class Timer_4
+{ // Timer 4
 public:
-    uint32_t setPeriod(uint32_t _timer4_period);      	  // Set timer period [Hz]
-    uint32_t setFrequency(uint32_t _timer4_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer4_frequency);     // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled
-	
+    uint32_t setPeriod(uint32_t _timer4_period);       // Set timer period [Hz]
+    uint32_t setFrequency(uint32_t _timer4_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer4_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);       	  // Enable timer interrupt , channel A or B
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                  					  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                    				  // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                   				      // Disable timer clock , and cleaning the counter
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                        			  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);                  			  // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output 
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
 private:
-    uint8_t _timer4_clock = 0x00;            			  // Variable to store timer clock settings
+    uint8_t _timer4_clock = 0x00; // Variable to store timer clock settings
 };
 
-class Timer_5 {                     					  // Timer 5
+class Timer_5
+{ // Timer 5
 public:
-    uint32_t setPeriod(uint32_t _timer5_period);          // Set timer period [Hz]
-    uint32_t setFrequency(uint32_t _timer5_frequency);    // Set timer frequency [Hz]
-    float setFrequencyFloat(float _timer5_frequency);     // Set timer float frequency [Hz]
-    
-	GYVERTIMERS_INLINE
-	bool ready(uint8_t channel = CHANNEL_A);			  // Return true, is interrupt is ready, but not enabled
-	
+    uint32_t setPeriod(uint32_t _timer5_period);       // Set timer period [Hz]
+    uint32_t setFrequency(uint32_t _timer5_frequency); // Set timer frequency [Hz]
+    float setFrequencyFloat(float _timer5_frequency);  // Set timer float frequency [Hz]
+
     GYVERTIMERS_INLINE
-    void enableISR(uint8_t source = CHANNEL_A);       	  // Enable timer interrupt , channel A or B
-    
+    bool ready(uint8_t channel = CHANNEL_A); // Return true, is interrupt is ready, but not enabled
+
     GYVERTIMERS_INLINE
-    void disableISR(uint8_t source = CHANNEL_A);          // Disable timer interrupt , channel A or B
-    
+    void enableISR(uint8_t source = CHANNEL_A); // Enable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void pause(void);                  					  // Disable timer clock , not cleaning the counter
-    
+    void disableISR(uint8_t source = CHANNEL_A); // Disable timer interrupt , channel A or B
+
     GYVERTIMERS_INLINE
-    void resume(void);                    				  // Return clock timer settings
-    
+    void pause(void); // Disable timer clock , not cleaning the counter
+
     GYVERTIMERS_INLINE
-    void stop(void);                    				  // Disable timer clock , and cleaning the counter
-    
+    void resume(void); // Return clock timer settings
+
     GYVERTIMERS_INLINE
-    void restart(void);                  				  // Return clock timer settings & reset counter
-    
+    void stop(void); // Disable timer clock , and cleaning the counter
+
     GYVERTIMERS_INLINE
-    void setDefault(void);                 				  // Set default timer settings
-    
+    void restart(void); // Return clock timer settings & reset counter
+
     GYVERTIMERS_INLINE
-    void outputEnable(uint8_t channel, uint8_t mode);	  // Enable and configurate timer hardware output
-    
+    void setDefault(void); // Set default timer settings
+
     GYVERTIMERS_INLINE
-    void outputDisable(uint8_t channel);				  // Disable timer hardware output
-    
+    void outputEnable(uint8_t channel, uint8_t mode); // Enable and configurate timer hardware output
+
     GYVERTIMERS_INLINE
-    void outputState(uint8_t channel,bool state);		  // Set High / Low on the timer output 
-    
+    void outputDisable(uint8_t channel); // Disable timer hardware output
+
+    GYVERTIMERS_INLINE
+    void outputState(uint8_t channel, bool state); // Set High / Low on the timer output
+
     GYVERTIMERS_INLINE
     void phaseShift(uint8_t source, uint16_t phase);
-    
+
 private:
-    uint8_t _timer5_clock = 0x00;                		  // Variable to store timer clock settings
+    uint8_t _timer5_clock = 0x00; // Variable to store timer clock settings
 };
 
 #endif

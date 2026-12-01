@@ -306,6 +306,8 @@ volatile uint16_t servoOnDurationUs = 0;
 float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
 
+constexpr uint16_t servoPeriodUs = 1.0 / SERVO_FREQUENCY * math::usCountInSec;
+
 constexpr uint8_t menuMaxWidth = 128;
 constexpr uint8_t menuLetterWidth = 8;
 
@@ -365,16 +367,20 @@ ISR(TIMER1_A)
     }
     else if (servo.GetState() == MOVE)
     {
-        if (servoPWMState == SoftwarePWMState::ON)
+        if (servoPWMState == SoftwarePWMState::OFF)
         {
-            servoPWMState = SoftwarePWMState::AWAIT; // Сигнал в низком состоянии
-            PORTD &= ~(1 << SERVO_1_PIN);            // Выключение сигнала для сервопривода
+            servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
 
-            Timer1.setPeriod(1.0 / SERVO_FREQUENCY * math::usCountInSec - servoOnDurationUs); // Используем общий таймер для управления сервоприводом
+            PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
+
+            Timer1.setPeriod(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
         }
-        else if (servoPWMState == SoftwarePWMState::AWAIT)
+        else if (servoPWMState == SoftwarePWMState::ON)
         {
-            servoPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
+            servoPWMState = SoftwarePWMState::OFF; // Сигнал в низком состоянии
+            PORTD &= ~(1 << SERVO_1_PIN);          // Выключение сигнала для сервопривода
+
+            Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
         }
     }
 }
@@ -677,16 +683,12 @@ void loop()
 
     servoOnDurationUs = servo.GetPulseWidth();
 
-    if (servo.GetState() == MOVE && servoPWMState == SoftwarePWMState::OFF)
-    {
-        servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
-
-        PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
-
-        Timer1.setPeriod(servoOnDurationUs); // Используем общий таймер для управления сервоприводом
-    }
-
     zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
+
+    if (!Timer1.isRunning())
+    {
+        Timer1.setPeriod(servoPeriodUs); // Если таймер остановлен, устанавливаем период для сервопривода
+    }
 
     interrupts();
 

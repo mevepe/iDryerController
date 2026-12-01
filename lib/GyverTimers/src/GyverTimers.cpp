@@ -352,6 +352,11 @@ void Timer_1::phaseShift(uint8_t source, uint16_t phase) {
   }
 }
 
+bool Timer_1::isRunning()
+{
+  return TCCR1B & 0x07 != 0;
+}
+
 void Timer_2::phaseShift(uint8_t source, uint16_t phase) {
   if (source) OCR2B = map(phase, 0, 360, 0, OCR2A);
 }

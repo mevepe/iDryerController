@@ -35,7 +35,7 @@ void Servo::Update()
 
   if (_state == MOVE)
   {
-    _pulseWidth = static_cast<uint16_t>(math::map_to_range_with_clamp(_targetAngle, 0, SERVO_MAX_ANGLE, SERVO_MIN_PULSE, SERVO_MAX_PULSE));
+    _pulseWidth = static_cast<uint16_t>(math::map_to_range_with_clamp(_currentAngle, 0, SERVO_MAX_ANGLE, SERVO_MIN_PULSE, SERVO_MAX_PULSE));
     _currentAngle += _angularSpeed * deltaTime;
     _currentAngle = math::clamp(_currentAngle, _closedAngle, _openedAngle);
 
