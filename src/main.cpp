@@ -288,12 +288,20 @@ void smart_delay(uint16_t time_ms);
 
 iDryer dryer;
 
+enum class SoftwarePWMState : uint8_t
+{
+    OFF = 0,
+    ON,
+    AWAIT
+};
+
 volatile uint16_t timer2OverflowCount = 0;
 volatile uint16_t lastCapture = 0;
 volatile uint16_t periodTicks = 0;
 volatile uint16_t zeroImpulseCount = 0;
 volatile uint16_t heaterOnDelayUs = 0;
-volatile bool turnHeaterOn = false;
+volatile SoftwarePWMState heaterPWMState = SoftwarePWMState::OFF;
+volatile SoftwarePWMState servoPWMState = SoftwarePWMState::OFF;
 volatile uint16_t servoOnDurationUs = 0;
 float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
@@ -325,22 +333,13 @@ void on_zero_crossing()
     periodTicks = currentCapture - lastCapture;
     lastCapture = currentCapture;
 
-    turnHeaterOn = false;        // Сброс флага при каждом срабатывании нулевого импульса
-    PORTD &= ~(1 << DIMMER_PIN); // Выключение нагревателя в начале полупериода
-
-    if (zeroImpulseCount % 2 == 0) // Снижаем частоту до 50 Гц. Подумать на счет сети 60 Гц
-    {
-        PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
-    }
+    heaterPWMState = SoftwarePWMState::OFF; // Сброс флага при каждом срабатывании нулевого импульса
+    PORTD &= ~(1 << DIMMER_PIN);            // Выключение нагревателя в начале полупериода
 
     if (dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
-        turnHeaterOn = true;               // Установка флага для включения нагревателя после задержки
-        Timer1.setPeriod(heaterOnDelayUs); // Установка задержки для включения нагревателя
-    }
-    else if (servo.GetState() == MOVE)
-    {
-        Timer1.setPeriod(servoOnDurationUs); // Используем общий таймер для управления сервоприводом
+        heaterPWMState = SoftwarePWMState::AWAIT; // Установка флага для включения нагревателя после задержки
+        Timer1.setPeriod(heaterOnDelayUs);        // Установка задержки для включения нагревателя
     }
 
     zeroImpulseCount++;
@@ -352,20 +351,31 @@ ISR(TIMER1_A)
 
     if (dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
-        if (turnHeaterOn)
+        if (heaterPWMState == SoftwarePWMState::AWAIT)
         {
-            turnHeaterOn = false;                         // Сброс флага после использования
+            heaterPWMState = SoftwarePWMState::ON;        // Сигнал в высоком состоянии
             PORTD |= (1 << DIMMER_PIN);                   // Включение нагревателя после задержки
             Timer1.setPeriod(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
         }
-        else
+        else if (heaterPWMState == SoftwarePWMState::ON)
         {
-            PORTD &= ~(1 << DIMMER_PIN); // Выключение управляющего импульса
+            heaterPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
+            PORTD &= ~(1 << DIMMER_PIN);            // Выключение управляющего импульса
         }
     }
     else if (servo.GetState() == MOVE)
     {
-        PORTD &= ~(1 << SERVO_1_PIN); // Обнуление интервала ШИМ для сервопривода
+        if (servoPWMState == SoftwarePWMState::ON)
+        {
+            servoPWMState = SoftwarePWMState::AWAIT; // Сигнал в низком состоянии
+            PORTD &= ~(1 << SERVO_1_PIN);            // Выключение сигнала для сервопривода
+
+            Timer1.setPeriod(1.0 / SERVO_FREQUENCY * math::usCountInSec - servoOnDurationUs); // Используем общий таймер для управления сервоприводом
+        }
+        else if (servoPWMState == SoftwarePWMState::AWAIT)
+        {
+            servoPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
+        }
     }
 }
 
@@ -637,14 +647,14 @@ void setup()
         i--;
     }
 
-    Timer1.setDefault();                                // Настраиваем таймер 1 для управления нагревателем и сервоприводом
-    Timer1.enableISR(CHANNEL_A);                        // Разрешаем прерывания для таймера 1, канал A
-    Timer2.setDefault();                                // Настраиваем таймер 2 для измерения периода между пересечениями нуля, прескалер 64
-    Timer2.enableISR(CHANNEL_A);                        // Разрешаем прерывания для таймера 2
-    TCCR2A &= ~((1 << WGM21) | (1 << WGM20));           // Настраиваем таймер 2 в режим Normal
-    TCCR2B &= ~(1 << WGM22);                            // Настраиваем таймер 2 в режим Normal
-    TIMSK2 |= (1 << TOIE2);                             // Разрешаем прерывание по переполнению для таймера 2
-    attachInterrupt(INT_NUM, on_zero_crossing, RISING); // Подключаем прерывание для пересечения нуля
+    Timer1.setDefault();                                 // Настраиваем таймер 1 для управления нагревателем и сервоприводом
+    Timer1.enableISR(CHANNEL_A);                         // Разрешаем прерывания для таймера 1, канал A
+    Timer2.setDefault();                                 // Настраиваем таймер 2 для измерения периода между пересечениями нуля, прескалер 64
+    Timer2.enableISR(CHANNEL_A);                         // Разрешаем прерывания для таймера 2
+    TCCR2A &= ~((1 << WGM21) | (1 << WGM20));            // Настраиваем таймер 2 в режим Normal
+    TCCR2B &= ~(1 << WGM22);                             // Настраиваем таймер 2 в режим Normal
+    TIMSK2 |= (1 << TOIE2);                              // Разрешаем прерывание по переполнению для таймера 2
+    attachInterrupt(INT_NUM, on_zero_crossing, FALLING); // Подключаем прерывание для пересечения нуля
 
 #if PWM_TEST
     pwm_test();
@@ -666,6 +676,15 @@ void loop()
     noInterrupts();
 
     servoOnDurationUs = servo.GetPulseWidth();
+
+    if (servo.GetState() == MOVE && servoPWMState == SoftwarePWMState::OFF)
+    {
+        servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
+
+        PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
+
+        Timer1.setPeriod(servoOnDurationUs); // Используем общий таймер для управления сервоприводом
+    }
 
     zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
 
