@@ -351,7 +351,8 @@ void on_zero_crossing()
     if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
         heaterPWMState = SoftwarePWMState::AWAIT; // Установка флага для включения нагревателя после задержки
-        Timer1.setPeriod(heaterOnDelayUs);        // Установка задержки для включения нагревателя
+        Timer1.stop();
+        Timer1.setPeriod(heaterOnDelayUs); // Установка задержки для включения нагревателя
     }
 
     zeroImpulseCount++;
@@ -359,20 +360,20 @@ void on_zero_crossing()
 
 ISR(TIMER1_A)
 {
-    Timer1.stop(); // Остановка таймера в любом случае
-
     if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
         if (heaterPWMState == SoftwarePWMState::AWAIT)
         {
-            heaterPWMState = SoftwarePWMState::ON;        // Сигнал в высоком состоянии
-            PORTD |= (1 << DIMMER_PIN);                   // Включение нагревателя после задержки
+            heaterPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
+            PORTD |= (1 << DIMMER_PIN);            // Включение нагревателя после задержки
+            Timer1.stop();
             Timer1.setPeriod(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
         }
         else if (heaterPWMState == SoftwarePWMState::ON)
         {
             heaterPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
             PORTD &= ~(1 << DIMMER_PIN);            // Выключение управляющего импульса
+            Timer1.stop();
         }
     }
     else if (servo.GetState() == MOVE)
@@ -383,6 +384,7 @@ ISR(TIMER1_A)
 
             PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
 
+            Timer1.stop();
             Timer1.setPeriod(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
         }
         else if (servoPWMState == SoftwarePWMState::ON)
@@ -390,12 +392,9 @@ ISR(TIMER1_A)
             servoPWMState = SoftwarePWMState::OFF; // Сигнал в низком состоянии
             PORTD &= ~(1 << SERVO_1_PIN);          // Выключение сигнала для сервопривода
 
+            Timer1.stop();
             Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
         }
-    }
-    else
-    {
-        Timer1.setPeriod(servoPeriodUs); // Если таймер остановлен, устанавливаем период для сервопривода
     }
 }
 
@@ -684,9 +683,7 @@ void setup()
     hx711Multi.begin(128);
 #endif
 
-    dryer.state = State::MENU;
-
-    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
+    menuStart();
 }
 
 void loop()
@@ -943,7 +940,11 @@ void menuStart()
 {
     WDT_DISABLE();
     heaterOFF();
-    async_piii(500);
+
+    if (dryer.state != State::OFF)
+    {
+        async_piii(500);
+    }
 
     dryer.state = State::MENU;
 
@@ -951,6 +952,11 @@ void menuStart()
     subMenuM.parentID = DefMenu::NONE;
     subMenuM.pointerPos = 0;
     subMenuM.pointerUpdate = 1;
+
+    Timer1.stop();
+    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
+
+    servo.Close();
 }
 
 void dryStart()
@@ -988,6 +994,8 @@ void storageStart()
     dryer.data.flagScreenUpdate = true;
     dryer.data.setTemp = readMenuValue(menuItems, DefMenu::STORAGE_TEMPERATURE);
     dryer.data.setHumidity = readMenuValue(menuItems, DefMenu::STORAGE_HUMIDITY);
+
+    storageState = StorageState::IDLE;
 
     heaterON();
 
@@ -1658,6 +1666,8 @@ void storageFlow()
         storageState = StorageState::HEATING;
 
         heaterON();
+
+        servo.Open();
     }
 
     humidityCriteria = dryer.data.airHumidity <= dryer.data.setHumidity;
@@ -1676,6 +1686,8 @@ void storageFlow()
 
     if (storageState == StorageState::COOLDOWN && temperatureCriteria)
     {
+        storageState = StorageState::IDLE;
+
         fanOFF();
     }
 
@@ -1810,7 +1822,8 @@ void autoPidFlow()
     subMenuM.parentID = DefMenu::NONE;
     subMenuM.position = 0;
     memset(subMenuM.membersID, 0, sizeof(subMenuM.membersID) / sizeof(subMenuM.membersID[0]));
-    dryer.state = State::MENU;
+
+    menuStart();
 #endif
 }
 
