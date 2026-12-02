@@ -36,12 +36,10 @@ struct Data
   float airTemp = 0;
   float airTempCorrected = 0;
   float airHumidity = 0;
-  bool optimalConditionsReachedFlag = false;
   unsigned long startTime = 0;
   uint8_t setTemp = 0;
   uint8_t setHumidity = 0;
   uint16_t setTime = 0;
-  bool flag = false;
   bool flagScreenUpdate = false;
   bool flagTimeCounter = false;
   uint8_t setFan = 0;

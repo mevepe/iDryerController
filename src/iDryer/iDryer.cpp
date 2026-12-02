@@ -131,21 +131,14 @@ void iDryer::Setpoint()
   if (currentAirTemp >= targetAirTemp + CRITICAL_OVERHEAT)
   {
     _targetHeaterTemp = 0;
+    _output = 0;
   }
 
   auto heaterTempError = _targetHeaterTemp - currentHeaterTemp;
   heaterPid.Process(time, heaterTempError);
 
-  if (heaterPid.IsOutputUpdated())
+  if (heaterPid.IsOutputUpdated() && _targetHeaterTemp != 0 && !_overrideOutput)
   {
-    if (!_overrideOutput)
-    {
-      _output = heaterPid.GetOutput();
-    }
-
-    if (_targetHeaterTemp == 0)
-    {
-      _output = 0;
-    }
+    _output = heaterPid.GetOutput();
   }
 }

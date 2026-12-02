@@ -225,6 +225,7 @@ filamentExpense filamentExpenseFlag[SCALES_MODULE_NUM] = {UPDATE_DATA};
 #endif
 
 /* 01 */ void heaterOFF();
+/* 02 */ void heaterON();
 void fanMAX();
 void fanOFF();
 void fanON(int percent);
@@ -295,6 +296,14 @@ enum class SoftwarePWMState : uint8_t
     AWAIT
 };
 
+enum class StorageState : uint8_t
+{
+    IDLE = 0,
+    HEATING,
+    COOLDOWN
+};
+
+volatile bool heatingAllowed = false;
 volatile uint16_t timer2OverflowCount = 0;
 volatile uint16_t lastCapture = 0;
 volatile uint16_t periodTicks = 0;
@@ -302,6 +311,7 @@ volatile uint16_t zeroImpulseCount = 0;
 volatile uint16_t heaterOnDelayUs = 0;
 volatile SoftwarePWMState heaterPWMState = SoftwarePWMState::OFF;
 volatile SoftwarePWMState servoPWMState = SoftwarePWMState::OFF;
+volatile StorageState storageState = StorageState::IDLE;
 volatile uint16_t servoOnDurationUs = 0;
 float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
@@ -338,7 +348,7 @@ void on_zero_crossing()
     heaterPWMState = SoftwarePWMState::OFF; // Сброс флага при каждом срабатывании нулевого импульса
     PORTD &= ~(1 << DIMMER_PIN);            // Выключение нагревателя в начале полупериода
 
-    if (dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
+    if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
         heaterPWMState = SoftwarePWMState::AWAIT; // Установка флага для включения нагревателя после задержки
         Timer1.setPeriod(heaterOnDelayUs);        // Установка задержки для включения нагревателя
@@ -351,7 +361,7 @@ ISR(TIMER1_A)
 {
     Timer1.stop(); // Остановка таймера в любом случае
 
-    if (dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
+    if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
     {
         if (heaterPWMState == SoftwarePWMState::AWAIT)
         {
@@ -382,6 +392,10 @@ ISR(TIMER1_A)
 
             Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
         }
+    }
+    else
+    {
+        Timer1.setPeriod(servoPeriodUs); // Если таймер остановлен, устанавливаем период для сервопривода
     }
 }
 
@@ -581,7 +595,7 @@ void setup()
 
     if (errorCode)
     {
-        fanON(100);
+        fanMAX();
 
         oled.clear();
 
@@ -671,6 +685,8 @@ void setup()
 #endif
 
     dryer.state = State::MENU;
+
+    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
 }
 
 void loop()
@@ -684,11 +700,6 @@ void loop()
     servoOnDurationUs = servo.GetPulseWidth();
 
     zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
-
-    if (!Timer1.isRunning())
-    {
-        Timer1.setPeriod(servoPeriodUs); // Если таймер остановлен, устанавливаем период для сервопривода
-    }
 
     interrupts();
 
@@ -952,11 +963,12 @@ void dryStart()
 
     dryer.state = State::DRY;
 
-    dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.flagScreenUpdate = true;
 
     dryer.data.startTime = millis();
+
+    heaterON();
 
     WDT_DISABLE();
 }
@@ -972,11 +984,12 @@ void storageStart()
 
     dryer.state = State::STORAGE;
 
-    dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.flagScreenUpdate = true;
     dryer.data.setTemp = readMenuValue(menuItems, DefMenu::STORAGE_TEMPERATURE);
     dryer.data.setHumidity = readMenuValue(menuItems, DefMenu::STORAGE_HUMIDITY);
+
+    heaterON();
 
     WDT_DISABLE();
 #else
@@ -992,10 +1005,10 @@ void autoPidStart()
     updateIDryerData();
 
     dryer.state = State::AUTOPID;
-    dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.setTemp = readMenuValue(menuItems, DefMenu::AUTOPID_TEMPERATURE);
-    fanON(dryer.data.setFan);
+
+    heaterON();
 
     WDT_DISABLE();
 #else
@@ -1089,7 +1102,26 @@ void async_piii(uint16_t time_ms)
 void heaterOFF()
 {
     WDT(WDTO_250MS, 1);
-    digitalWrite(DIMMER_PIN, 0);
+
+    heatingAllowed = false;
+
+    fanMAX();
+
+    dryer.Reset();
+
+    WDT_DISABLE();
+}
+
+void heaterON()
+{
+    WDT(WDTO_250MS, 2);
+
+    heatingAllowed = true;
+
+    fanON(dryer.data.setFan);
+
+    dryer.Reset();
+
     WDT_DISABLE();
 }
 
@@ -1358,7 +1390,10 @@ void getData()
 
 void setPoint()
 {
-    dryer.Setpoint();
+    if (heatingAllowed)
+    {
+        dryer.Setpoint();
+    }
 
     if (dryer.heaterPid.IsOutputUpdated())
     {
@@ -1490,7 +1525,6 @@ void calculateHeaterOnDelay(float output)
 
 void ntcErrorFlow()
 {
-    fanMAX();
     heaterOFF();
 
     oled.clear();
@@ -1565,7 +1599,7 @@ void dryFlow()
     getData();
     setPoint();
     screenUpdate();
-    fanON(dryer.data.setFan);
+
     servo.Autotoggle();
 
     if (enc.hold())
@@ -1616,42 +1650,33 @@ void storageFlow()
         }
     }
 
-    if (dryer.data.flag)
+    auto humidityCriteria = dryer.data.airHumidity >= dryer.data.setHumidity + HUMIDITY_HYSTERESIS;
+    auto temperatureCriteria = dryer.data.airTempCorrected <= dryer.data.setTemp - TEMP_HYSTERESIS && ACTIVATION_HYSTERESIS_MODE;
+
+    if (storageState == StorageState::IDLE && (humidityCriteria || temperatureCriteria))
     {
-        dryer.data.flagTimeCounter ? fanON(dryer.data.setFan) : fanMAX();
+        storageState = StorageState::HEATING;
 
-        if (dryer.data.setTemp <= dryer.data.airTempCorrected && dryer.data.airHumidity <= dryer.data.setHumidity)
-        {
-            if (servo.GetState() == OPEN)
-            {
-                servo.Toggle();
-            }
-
-            dryer.data.optimalConditionsReachedFlag = true;
-            dryer.data.flag = false;
-        }
+        heaterON();
     }
-    else
-    {
-        if (servo.GetState() == CLOSED && dryer.data.optimalConditionsReachedFlag == true)
-        {
-            dryer.data.optimalConditionsReachedFlag = false;
-            heaterOFF();
-        }
 
-        if (dryer.data.ntcTemp <= dryer.data.airTempCorrected + TEMP_HYSTERESIS)
-        {
-            fanOFF();
-        }
-#if ACTIVATION_HYSTERESIS_MODE == 1
-        if ((dryer.data.airHumidity >= dryer.data.setHumidity + HUMIDITY_HYSTERESIS && !dryer.data.flag) || (dryer.data.airTemp <= dryer.data.setTemp - TEMP_HYSTERESIS && !dryer.data.flag))
-#else
-        if (dryer.data.airHumidity >= dryer.data.setHumidity + HUMIDITY_HYSTERESIS && !dryer.data.flag)
-#endif
-        {
-            dryer.data.flag = true;
-            fanON(dryer.data.setFan);
-        }
+    humidityCriteria = dryer.data.airHumidity <= dryer.data.setHumidity;
+    temperatureCriteria = dryer.data.airTempCorrected >= dryer.data.setTemp;
+
+    if (storageState == StorageState::HEATING && humidityCriteria && humidityCriteria)
+    {
+        storageState = StorageState::COOLDOWN;
+
+        heaterOFF();
+
+        servo.Close();
+    }
+
+    temperatureCriteria = dryer.data.ntcTemp <= dryer.data.airTempCorrected + TEMP_HYSTERESIS;
+
+    if (storageState == StorageState::COOLDOWN && temperatureCriteria)
+    {
+        fanOFF();
     }
 
     WDT_DISABLE();
@@ -1771,7 +1796,6 @@ void autoPidFlow()
     dryer.SetOutput(0.0f);
 
     heaterOFF();
-    fanMAX();
 
     writeMenuValue(menuItems, DefMenu::PID_KP, uint16_t(tuner.getKp() * DEF_PID_KP_DIV));
     writeMenuValue(menuItems, DefMenu::PID_KI, uint16_t(tuner.getKi() * DEF_PID_KI_DIV));
