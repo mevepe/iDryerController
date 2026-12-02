@@ -221,7 +221,7 @@ public:
     void phaseShift(uint8_t source, uint16_t phase);
 
     GYVERTIMERS_INLINE
-    bool isRunning(); // Return true, if timer is running
+    bool isRunning() const; // Return true, if timer is running
 
 private:
     uint8_t _timer1_clock = 0x00; // Variable to store timer clock settings

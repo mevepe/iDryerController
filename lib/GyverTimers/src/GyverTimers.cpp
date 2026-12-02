@@ -352,9 +352,9 @@ void Timer_1::phaseShift(uint8_t source, uint16_t phase) {
   }
 }
 
-bool Timer_1::isRunning()
+bool Timer_1::isRunning() const
 {
-  return TCCR1B & 0x07 != 0;
+  return (TCCR1B & 0x07) != 0;
 }
 
 void Timer_2::phaseShift(uint8_t source, uint16_t phase) {

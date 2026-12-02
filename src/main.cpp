@@ -1606,7 +1606,6 @@ void storageFlow()
     getData();
     setPoint();
     screenUpdate();
-    servo.Autotoggle();
 
     if (enc.hold())
     {
