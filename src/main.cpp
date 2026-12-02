@@ -490,7 +490,8 @@ void displayPrintMode()
     {
         auto isDrying = dryer.state == State::DRY;
 
-        drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
+        // drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
+        drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), heatingAllowed, isDrying ? dryer.data.setTime : uint16_t(storageState));
         drawElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp));
         drawElement(printMenuItem(DefText::HEATER), optional_round(dryer.data.ntcTemp), optional_round(dryer.GetSetpoint()));
         drawEditableElement(printMenuItem(DefText::HUMIDITY), optional_round(dryer.data.airHumidity));
@@ -1673,7 +1674,7 @@ void storageFlow()
     humidityCriteria = dryer.data.airHumidity <= dryer.data.setHumidity;
     temperatureCriteria = dryer.data.airTempCorrected >= dryer.data.setTemp;
 
-    if (storageState == StorageState::HEATING && humidityCriteria && humidityCriteria)
+    if (storageState == StorageState::HEATING && temperatureCriteria && humidityCriteria)
     {
         storageState = StorageState::COOLDOWN;
 
