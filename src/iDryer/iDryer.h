@@ -18,15 +18,15 @@ using math::algorithms::PIDController;
 #define AirTempSensor SHT31
 #endif
 
-enum State
+enum class State : uint8_t
 {
-  OFF,
+  OFF = 0,
   ON,
   MENU,
   DRY,
   STORAGE,
   AUTOPID,
-  NTC_ERROR,
+  NTC_ERROR
 };
 
 struct Data
@@ -52,7 +52,7 @@ class iDryer
 {
   // TODO: Prefer getters and setters for data members instead of direct access
 public:
-  State state = OFF;
+  State state = State::OFF;
   Data data;
   PIDController airPid;
   PIDController heaterPid;
@@ -65,13 +65,13 @@ private:
 
   bool _overrideOutput = false;
 
-  thermistor* _heaterTempSensor;
-  AirTempSensor* _airTempSensor;
+  thermistor *_heaterTempSensor;
+  AirTempSensor *_airTempSensor;
 
 public:
   iDryer();
 
-  void Init(thermistor* heaterTempSensor, AirTempSensor* airTempSensor);
+  void Init(thermistor *heaterTempSensor, AirTempSensor *airTempSensor);
 
   float GetSetpoint() const;
 

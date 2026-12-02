@@ -396,7 +396,7 @@ ISR(TIMER2_OVF_vect)
 
 ISR(PCINT1_vect)
 {
-    if (dryer.state == MENU)
+    if (dryer.state == State::MENU)
     {
         scaleTimer = millis();
     }
@@ -475,7 +475,7 @@ void displayPrintMode()
     oled.firstPage();
     do
     {
-        auto isDrying = dryer.state == DRY;
+        auto isDrying = dryer.state == State::DRY;
 
         drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
         drawElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp));
@@ -670,7 +670,7 @@ void setup()
     hx711Multi.begin(128);
 #endif
 
-    dryer.state = MENU;
+    dryer.state = State::MENU;
 }
 
 void loop()
@@ -695,10 +695,10 @@ void loop()
     tmpTemp = (tmpTemp * 9 + analogRead(NTC_PIN)) / 10;
     if (tmpTemp <= ADC_MIN || tmpTemp >= ADC_MAX)
     {
-        if (dryer.state == DRY || dryer.state == STORAGE)
+        if (dryer.state == State::DRY || dryer.state == State::STORAGE)
         {
             setError(30);
-            dryer.state = NTC_ERROR;
+            dryer.state = State::NTC_ERROR;
         }
     }
 
@@ -713,23 +713,23 @@ void loop()
 
     switch (dryer.state)
     {
-    case NTC_ERROR:
+    case State::NTC_ERROR:
         ntcErrorFlow();
         break;
 
-    case MENU:
+    case State::MENU:
         menuFlow();
         break;
 
-    case DRY:
+    case State::DRY:
         dryFlow();
         break;
 
-    case STORAGE:
+    case State::STORAGE:
         storageFlow();
         break;
 
-    case AUTOPID:
+    case State::AUTOPID:
         autoPidFlow();
         break;
 
@@ -934,7 +934,7 @@ void menuStart()
     heaterOFF();
     async_piii(500);
 
-    dryer.state = MENU;
+    dryer.state = State::MENU;
 
     subMenuM.levelUpdate = UP;
     subMenuM.parentID = DefMenu::NONE;
@@ -950,7 +950,7 @@ void dryStart()
 
     updateIDryerData();
 
-    dryer.state = DRY;
+    dryer.state = State::DRY;
 
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
@@ -970,7 +970,7 @@ void storageStart()
 
     updateIDryerData();
 
-    dryer.state = STORAGE;
+    dryer.state = State::STORAGE;
 
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
@@ -991,7 +991,7 @@ void autoPidStart()
 
     updateIDryerData();
 
-    dryer.state = AUTOPID;
+    dryer.state = State::AUTOPID;
     dryer.data.flag = true;
     dryer.data.flagTimeCounter = false;
     dryer.data.setTemp = readMenuValue(menuItems, DefMenu::AUTOPID_TEMPERATURE);
@@ -1347,7 +1347,7 @@ void getData()
                 setError(29);
 
             setError(0);
-            dryer.state = NTC_ERROR;
+            dryer.state = State::NTC_ERROR;
         }
     }
     else
@@ -1786,7 +1786,7 @@ void autoPidFlow()
     subMenuM.parentID = DefMenu::NONE;
     subMenuM.position = 0;
     memset(subMenuM.membersID, 0, sizeof(subMenuM.membersID) / sizeof(subMenuM.membersID[0]));
-    dryer.state = MENU;
+    dryer.state = State::MENU;
 #endif
 }
 

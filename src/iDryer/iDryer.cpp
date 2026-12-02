@@ -31,7 +31,7 @@ void iDryer::SetOutput(float output)
 
 bool iDryer::IsHeatingAllowed() const
 {
-  return state == DRY || state == STORAGE || state == AUTOPID;
+  return state == State::DRY || state == State::STORAGE || state == State::AUTOPID;
 }
 
 void iDryer::Reset()
