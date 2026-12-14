@@ -18,7 +18,7 @@ class Servo
 {
 private:
   unsigned long _currentTimeMs = 0;
-  unsigned long _prevLogTimeMs = 0;
+  unsigned long _previousTimeMs = 0;
 
   unsigned long _nextToggleTimeMs = 0;
   unsigned long _nextMoveTimeMs = 0;

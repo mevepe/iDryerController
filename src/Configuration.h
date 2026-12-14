@@ -241,9 +241,11 @@ https://en.wikipedia.org/wiki/Servo_control
  ********************/
 #define SERVO_MIN_PULSE 500
 #define SERVO_MAX_PULSE 2500
-#define SERVO_MAX_ANGLE 180               // Максимальный угол поворота сервопривода (в градусах)
-#define SERVO_TRANSITION_DURATION_S 10.0f // Длительность перехода от одного положения к другому в секундах
-#define SERVO_FREQUENCY 50                // Частота ШИМ-сигнала для управления сервоприводом (в Гц)
+#define SERVO_MAX_ANGLE 180            // Максимальный угол поворота сервопривода (в градусах)
+#define SERVO_TRANSITION_DURATION_S 10 // Длительность перехода от одного положения к другому в секундах
+#define SERVO_PWM_FREQUENCY 50         // Частота ШИМ-сигнала для управления сервоприводом (в Гц)
+#define SERVO_UPDATE_FREQUENCY 10      // Частота обновления состояния сервопривода (в Гц)
+#define SERVO_DUTY_FREQUENCY 1         // Дежурная частота таймера сервопривода (в Гц)
 
 /*********************
  * НЕ ВЛЕЗАЙ! УЕБЬЕТ!
@@ -297,11 +299,11 @@ language, will not be displayed
 #define SENSOR_SHT31
 #endif
 
-#define ENABLE_REMOTE_LOGS 0
+#define ENABLE_REMOTE_LOGS 1
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
-#define DRY_LOGS 1
-#define SERVO_LOGS 0
+#define DRY_LOGS 0
+#define SERVO_LOGS 1
 #define AUTOPID_LOGS 0
 
 #if ENABLE_REMOTE_LOGS == 0

@@ -24,14 +24,16 @@ void Servo::Set(uint16_t closedDuration, uint8_t openedDuration, uint8_t openedA
 
 void Servo::Update()
 {
-  auto currentTimeMs = millis();
-  auto deltaTime = (currentTimeMs - _currentTimeMs) / static_cast<float>(math::msCountInSec);
-  _currentTimeMs = currentTimeMs;
+  _currentTimeMs = millis();
 
-  if (_state == UNKNOWN)
+  auto deltaTime = (_currentTimeMs - _previousTimeMs) / static_cast<float>(math::msCountInSec);
+
+  if ((deltaTime < 1.0f / SERVO_UPDATE_FREQUENCY) || (_state == UNKNOWN))
   {
-    Close();
+    return;
   }
+
+  _previousTimeMs = _currentTimeMs;
 
   if (_state == MOVE)
   {
@@ -45,33 +47,28 @@ void Servo::Update()
     }
   }
 
-  if (_currentTimeMs - _prevLogTimeMs >= 100)
-  {
-    _prevLogTimeMs = _currentTimeMs;
-
 #if ENABLE_REMOTE_LOGS && SERVO_LOGS
-    Serial.print(" t: ");
-    Serial.print(_currentTimeMs);
-    Serial.print(" dt: ");
-    Serial.print(deltaTime, 5);
-    Serial.print(" as: ");
-    Serial.print(_angularSpeed, 5);
-    Serial.print(" s: ");
-    Serial.print(_state);
-    Serial.print(" ca: ");
-    Serial.print(_currentAngle);
-    Serial.print(" ta: ");
-    Serial.print(_targetAngle);
-    Serial.print(" p: ");
-    Serial.print(_pulseWidth);
-    Serial.print(" nt: ");
-    Serial.print(_nextToggleTimeMs);
-    Serial.print(" nm: ");
-    Serial.print(_nextMoveTimeMs);
-    Serial.println();
-    Serial.flush();
+  Serial.print(" t: ");
+  Serial.print(_currentTimeMs);
+  Serial.print(" dt: ");
+  Serial.print(deltaTime, 5);
+  Serial.print(" as: ");
+  Serial.print(_angularSpeed, 5);
+  Serial.print(" s: ");
+  Serial.print(_state);
+  Serial.print(" ca: ");
+  Serial.print(_currentAngle);
+  Serial.print(" ta: ");
+  Serial.print(_targetAngle);
+  Serial.print(" p: ");
+  Serial.print(_pulseWidth);
+  Serial.print(" nt: ");
+  Serial.print(_nextToggleTimeMs);
+  Serial.print(" nm: ");
+  Serial.print(_nextMoveTimeMs);
+  Serial.println();
+  Serial.flush();
 #endif
-  }
 }
 
 void Servo::Toggle()

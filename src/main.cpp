@@ -316,7 +316,8 @@ volatile uint16_t servoOnDurationUs = 0;
 float zeroImpulsePeriodSec = 0;
 float heaterOnAngle = 0;
 
-constexpr uint16_t servoPeriodUs = 1.0 / SERVO_FREQUENCY * math::usCountInSec;
+constexpr uint16_t servoPeriodUs = 1.0f / SERVO_PWM_FREQUENCY * math::usCountInSec;
+constexpr uint32_t servoDutyPeriodUs = 1.0f / SERVO_DUTY_FREQUENCY * math::usCountInSec;
 
 constexpr uint8_t menuMaxWidth = 128;
 constexpr uint8_t menuLetterWidth = 8;
@@ -344,6 +345,7 @@ void on_zero_crossing()
 
     periodTicks = currentCapture - lastCapture;
     lastCapture = currentCapture;
+    zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
 
     heaterPWMState = SoftwarePWMState::OFF; // Сброс флага при каждом срабатывании нулевого импульса
     PORTD &= ~(1 << DIMMER_PIN);            // Выключение нагревателя в начале полупериода
@@ -360,41 +362,54 @@ void on_zero_crossing()
 
 ISR(TIMER1_A)
 {
-    if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
+    if (heatingAllowed && dryer.IsHeatingAllowed() && heaterPWMState == SoftwarePWMState::AWAIT)
     {
-        if (heaterPWMState == SoftwarePWMState::AWAIT)
-        {
-            heaterPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
-            PORTD |= (1 << DIMMER_PIN);            // Включение нагревателя после задержки
-            Timer1.stop();
-            Timer1.setPeriod(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
-        }
-        else if (heaterPWMState == SoftwarePWMState::ON)
-        {
-            heaterPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
-            PORTD &= ~(1 << DIMMER_PIN);            // Выключение управляющего импульса
-            Timer1.stop();
-        }
+        heaterPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
+        PORTD |= (1 << DIMMER_PIN);            // Включение нагревателя после задержки
+        Timer1.stop();
+        Timer1.setPeriod(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
+
+        return;
     }
-    else if (servo.GetState() == MOVE)
+    else if (heaterPWMState == SoftwarePWMState::ON)
     {
-        if (servoPWMState == SoftwarePWMState::OFF)
-        {
-            servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
+        heaterPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
+        PORTD &= ~(1 << DIMMER_PIN);            // Выключение управляющего импульса
+        Timer1.stop();
+        Timer1.setPeriod(servoDutyPeriodUs); // Переводим таймер в режим ожидания для корректной работы сервопривода
 
-            PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
+        return;
+    }
 
-            Timer1.stop();
-            Timer1.setPeriod(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
-        }
-        else if (servoPWMState == SoftwarePWMState::ON)
-        {
-            servoPWMState = SoftwarePWMState::OFF; // Сигнал в низком состоянии
-            PORTD &= ~(1 << SERVO_1_PIN);          // Выключение сигнала для сервопривода
+    if (servo.GetState() == MOVE && servoPWMState == SoftwarePWMState::OFF)
+    {
+        servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
 
-            Timer1.stop();
-            Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
-        }
+        PORTD |= (1 << SERVO_1_PIN); // Включение сигнала для сервопривода
+
+        servoOnDurationUs = servo.GetPulseWidth();
+
+        Timer1.stop();
+        Timer1.setPeriod(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
+
+        return;
+    }
+    else if (servoPWMState == SoftwarePWMState::ON)
+    {
+        servoPWMState = SoftwarePWMState::OFF; // Сигнал в низком состоянии
+        PORTD &= ~(1 << SERVO_1_PIN);          // Выключение сигнала для сервопривода
+
+        Timer1.stop();
+        Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
+
+        return;
+    }
+    else
+    {
+        Timer1.stop();
+        Timer1.setPeriod(servoDutyPeriodUs); // Переводим таймер в режим ожидания для корректной работы сервопривода
+
+        return;
     }
 }
 
@@ -685,6 +700,11 @@ void setup()
 #endif
 
     menuStart();
+
+    servo.Close();
+
+    Timer1.stop();
+    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
 }
 
 void loop()
@@ -692,14 +712,6 @@ void loop()
     enc.tick();
     buzzer.update();
     servo.Update();
-
-    noInterrupts();
-
-    servoOnDurationUs = servo.GetPulseWidth();
-
-    zeroImpulsePeriodSec = (zeroImpulsePeriodSec + periodTicks * 4e-6f) / 2.0f; // 4 микросекунды при прескейле 64 и частоте 16 МГц
-
-    interrupts();
 
     tmpTemp = (tmpTemp * 9 + analogRead(NTC_PIN)) / 10;
     if (tmpTemp <= ADC_MIN || tmpTemp >= ADC_MAX)
@@ -953,9 +965,6 @@ void menuStart()
     subMenuM.parentID = DefMenu::NONE;
     subMenuM.pointerPos = 0;
     subMenuM.pointerUpdate = 1;
-
-    Timer1.stop();
-    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
 
     servo.Close();
 }
