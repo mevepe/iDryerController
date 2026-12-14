@@ -28,14 +28,14 @@ void Servo::Update()
 
   auto deltaTime = (_currentTimeMs - _previousTimeMs) / static_cast<float>(math::msCountInSec);
 
-  if ((deltaTime < 1.0f / SERVO_UPDATE_FREQUENCY) || (_state == UNKNOWN))
+  if ((deltaTime < 1.0f / SERVO_UPDATE_FREQUENCY) || (_state == ServoState::UNKNOWN))
   {
     return;
   }
 
   _previousTimeMs = _currentTimeMs;
 
-  if (_state == MOVE)
+  if (_state == ServoState::MOVE)
   {
     _pulseWidth = static_cast<uint16_t>(math::map_to_range_with_clamp(_currentAngle, 0, SERVO_MAX_ANGLE, SERVO_MIN_PULSE, SERVO_MAX_PULSE));
     _currentAngle += _angularSpeed * deltaTime;
@@ -43,7 +43,7 @@ void Servo::Update()
 
     if (_currentTimeMs >= _nextMoveTimeMs)
     {
-      _state = (_targetAngle == _openedAngle) ? OPEN : CLOSED;
+      _state = (_targetAngle == _openedAngle) ? ServoState::OPEN : ServoState::CLOSED;
     }
   }
 
@@ -55,7 +55,7 @@ void Servo::Update()
   Serial.print(" as: ");
   Serial.print(_angularSpeed, 5);
   Serial.print(" s: ");
-  Serial.print(_state);
+  Serial.print(uint8_t(_state));
   Serial.print(" ca: ");
   Serial.print(_currentAngle);
   Serial.print(" ta: ");
@@ -73,11 +73,11 @@ void Servo::Update()
 
 void Servo::Toggle()
 {
-  if (_state == CLOSED)
+  if (_state == ServoState::CLOSED)
   {
     Open();
   }
-  if (_state == OPEN)
+  if (_state == ServoState::OPEN)
   {
     Close();
   }
@@ -85,13 +85,13 @@ void Servo::Toggle()
 
 void Servo::Autotoggle()
 {
-  if (_state == CLOSED && _nextToggleTimeMs < _currentTimeMs && _openedDuration > 0)
+  if (_state == ServoState::CLOSED && _nextToggleTimeMs < _currentTimeMs && _openedDuration > 0)
   {
     Toggle();
     _nextToggleTimeMs = _currentTimeMs + _openedDuration * 1000UL * 60UL;
   }
 
-  if (_state == OPEN && _nextToggleTimeMs < _currentTimeMs && _closedDuration > 0)
+  if (_state == ServoState::OPEN && _nextToggleTimeMs < _currentTimeMs && _closedDuration > 0)
   {
     Toggle();
     _nextToggleTimeMs = _currentTimeMs + _closedDuration * 1000UL * 60UL;
@@ -100,7 +100,7 @@ void Servo::Autotoggle()
 
 void Servo::Open()
 {
-  if (_state == MOVE)
+  if (_state == ServoState::MOVE)
   {
     return;
   }
@@ -112,7 +112,7 @@ void Servo::Open()
 
 void Servo::Close()
 {
-  if (_state == MOVE)
+  if (_state == ServoState::MOVE)
   {
     return;
   }
@@ -125,6 +125,6 @@ void Servo::Close()
 void Servo::OnMove()
 {
   _angularSpeed = (_targetAngle - _currentAngle) / SERVO_TRANSITION_DURATION_S;
-  _state = MOVE;
+  _state = ServoState::MOVE;
   _nextMoveTimeMs = millis() + math::msCountInSec * SERVO_TRANSITION_DURATION_S;
 }

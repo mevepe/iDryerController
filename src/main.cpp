@@ -286,6 +286,7 @@ void WDT(uint16_t time, uint8_t current_function_uuid);
 void WDT_DISABLE();
 uint16_t optional_round(float value);
 void smart_delay(uint16_t time_ms);
+void setupCommonTimer(uint32_t durationUs);
 
 iDryer dryer;
 
@@ -350,11 +351,10 @@ void on_zero_crossing()
     heaterPWMState = SoftwarePWMState::OFF; // Сброс флага при каждом срабатывании нулевого импульса
     PORTD &= ~(1 << DIMMER_PIN);            // Выключение нагревателя в начале полупериода
 
-    if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != MOVE)
+    if (heatingAllowed && dryer.IsHeatingAllowed() && servo.GetState() != ServoState::MOVE)
     {
         heaterPWMState = SoftwarePWMState::AWAIT; // Установка флага для включения нагревателя после задержки
-        Timer1.stop();
-        Timer1.setPeriod(heaterOnDelayUs); // Установка задержки для включения нагревателя
+        setupCommonTimer(heaterOnDelayUs);        // Установка задержки для включения нагревателя
     }
 
     zeroImpulseCount++;
@@ -364,10 +364,9 @@ ISR(TIMER1_A)
 {
     if (heatingAllowed && dryer.IsHeatingAllowed() && heaterPWMState == SoftwarePWMState::AWAIT)
     {
-        heaterPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
-        PORTD |= (1 << DIMMER_PIN);            // Включение нагревателя после задержки
-        Timer1.stop();
-        Timer1.setPeriod(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
+        heaterPWMState = SoftwarePWMState::ON;        // Сигнал в высоком состоянии
+        PORTD |= (1 << DIMMER_PIN);                   // Включение нагревателя после задержки
+        setupCommonTimer(HEATER_IMPULSE_DURATION_US); // Установка таймера для выключения управляющего импульса
 
         return;
     }
@@ -375,13 +374,12 @@ ISR(TIMER1_A)
     {
         heaterPWMState = SoftwarePWMState::OFF; // Готовность к следующему циклу
         PORTD &= ~(1 << DIMMER_PIN);            // Выключение управляющего импульса
-        Timer1.stop();
-        Timer1.setPeriod(servoDutyPeriodUs); // Переводим таймер в режим ожидания для корректной работы сервопривода
+        setupCommonTimer(servoDutyPeriodUs);    // Переводим таймер в режим ожидания для корректной работы сервопривода
 
         return;
     }
 
-    if (servo.GetState() == MOVE && servoPWMState == SoftwarePWMState::OFF)
+    if (servo.GetState() == ServoState::MOVE && servoPWMState == SoftwarePWMState::OFF)
     {
         servoPWMState = SoftwarePWMState::ON; // Сигнал в высоком состоянии
 
@@ -389,8 +387,7 @@ ISR(TIMER1_A)
 
         servoOnDurationUs = servo.GetPulseWidth();
 
-        Timer1.stop();
-        Timer1.setPeriod(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
+        setupCommonTimer(servoOnDurationUs); // Длительность высокого состояния сигнала для сервопривода
 
         return;
     }
@@ -399,15 +396,13 @@ ISR(TIMER1_A)
         servoPWMState = SoftwarePWMState::OFF; // Сигнал в низком состоянии
         PORTD &= ~(1 << SERVO_1_PIN);          // Выключение сигнала для сервопривода
 
-        Timer1.stop();
-        Timer1.setPeriod(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
+        setupCommonTimer(servoPeriodUs - servoOnDurationUs); // Длительность низкого состояния сигнала для сервопривода
 
         return;
     }
     else
     {
-        Timer1.stop();
-        Timer1.setPeriod(servoDutyPeriodUs); // Переводим таймер в режим ожидания для корректной работы сервопривода
+        setupCommonTimer(servoDutyPeriodUs); // Переводим таймер в режим ожидания для корректной работы сервопривода
 
         return;
     }
@@ -703,8 +698,7 @@ void setup()
 
     servo.Close();
 
-    Timer1.stop();
-    Timer1.setPeriod(servoPeriodUs); // Устанавливаем период для сервопривода
+    setupCommonTimer(servoPeriodUs); // Устанавливаем период для сервопривода
 }
 
 void loop()
@@ -1849,6 +1843,12 @@ uint16_t optional_round(float value)
 void smart_delay(uint16_t time_ms)
 {
     delay(time_ms);
+}
+
+void setupCommonTimer(uint32_t durationUs)
+{
+    Timer1.stop();
+    Timer1.setPeriod(durationUs);
 }
 
 #if SCALES_MODULE_ENABLED

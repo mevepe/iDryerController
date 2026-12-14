@@ -244,7 +244,7 @@ https://en.wikipedia.org/wiki/Servo_control
 #define SERVO_MAX_ANGLE 180            // Максимальный угол поворота сервопривода (в градусах)
 #define SERVO_TRANSITION_DURATION_S 10 // Длительность перехода от одного положения к другому в секундах
 #define SERVO_PWM_FREQUENCY 50         // Частота ШИМ-сигнала для управления сервоприводом (в Гц)
-#define SERVO_UPDATE_FREQUENCY 10      // Частота обновления состояния сервопривода (в Гц)
+#define SERVO_UPDATE_FREQUENCY 100     // Частота обновления состояния сервопривода (в Гц)
 #define SERVO_DUTY_FREQUENCY 1         // Дежурная частота таймера сервопривода (в Гц)
 
 /*********************

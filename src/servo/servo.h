@@ -6,7 +6,7 @@
 #include "Configuration.h"
 #include "math/math_extensions.h"
 
-enum ServoState
+enum class ServoState : uint8_t
 {
   UNKNOWN = 0,
   CLOSED,
@@ -35,7 +35,7 @@ private:
 
   uint16_t _pulseWidth = 0;
 
-  ServoState _state = UNKNOWN;
+  ServoState _state = ServoState::UNKNOWN;
 
 public:
   Servo();
@@ -53,9 +53,9 @@ public:
   void Autotoggle();
 
   void Open();
-  
+
   void Close();
-  
+
   void OnMove();
 };
 
