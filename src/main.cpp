@@ -1768,11 +1768,8 @@ void autoPidFlow()
     tuner.setTuningCycles(AUTOPID_ATTEMPT);
     tuner.setZNMode(PIDAutotuner::ZNModeNoOvershoot);
 
-    if (servo.GetState() != CLOSED)
-    {
-        servo.Close();
-        smart_delay(3000);
-    }
+    servo.Close();
+    smart_delay(uint16_t(SERVO_TRANSITION_DURATION_S * math::msCountInSec));
 
     WDT_DISABLE();
     dryer.SetOutput(0.0f);
