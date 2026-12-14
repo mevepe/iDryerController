@@ -302,15 +302,19 @@ language, will not be displayed
 #define ENABLE_REMOTE_LOGS 1
 #define AIR_PID_MANUAL_TUNE 0
 #define HEATER_PID_MANUAL_TUNE 0
+#define SETPOINT_LOGS 0
 #define DRY_LOGS 0
-#define SERVO_LOGS 1
+#define STORAGE_LOGS 1
+#define SERVO_LOGS 0
 #define AUTOPID_LOGS 0
 
 #if ENABLE_REMOTE_LOGS == 0
+#define DRY_MODE_ENABLED 1
 #define STORAGE_MODE_ENABLED 1
 #define AUTOPID_MODE_ENABLED 1
 #else
-#define STORAGE_MODE_ENABLED 0
+#define DRY_MODE_ENABLED 1
+#define STORAGE_MODE_ENABLED 1
 #define AUTOPID_MODE_ENABLED 0
 #endif
 

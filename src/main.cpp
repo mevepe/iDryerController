@@ -500,8 +500,7 @@ void displayPrintMode()
     {
         auto isDrying = dryer.state == State::DRY;
 
-        // drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
-        drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), heatingAllowed, isDrying ? dryer.data.setTime : uint16_t(storageState));
+        drawHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity);
         drawElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp));
         drawElement(printMenuItem(DefText::HEATER), optional_round(dryer.data.ntcTemp), optional_round(dryer.GetSetpoint()));
         drawEditableElement(printMenuItem(DefText::HUMIDITY), optional_round(dryer.data.airHumidity));
@@ -965,6 +964,7 @@ void menuStart()
 
 void dryStart()
 {
+#if DRY_MODE_ENABLED
     WDT(WDTO_4S, 10);
     oldTimer = 0;
     scaleTimer = millis();
@@ -981,6 +981,9 @@ void dryStart()
     heaterON();
 
     WDT_DISABLE();
+#else
+    menuStart();
+#endif
 }
 
 void storageStart()
@@ -1469,7 +1472,7 @@ void setPoint()
         }
 #endif
 
-#if ENABLE_REMOTE_LOGS && DRY_LOGS
+#if ENABLE_REMOTE_LOGS && SETPOINT_LOGS
         Serial.print(" t: ");
         Serial.print(dryer.data.timestamp);
 
@@ -1607,6 +1610,7 @@ void menuFlow()
 
 void dryFlow()
 {
+#if DRY_MODE_ENABLED
     WDT(WDTO_1S, 23);
     getData();
     setPoint();
@@ -1643,6 +1647,7 @@ void dryFlow()
 
     // DEBUG_PRINT(7);
     WDT_DISABLE();
+#endif
 }
 
 void storageFlow()
@@ -1694,6 +1699,35 @@ void storageFlow()
 
         fanOFF();
     }
+
+#if ENABLE_REMOTE_LOGS && STORAGE_LOGS
+    Serial.print(" t: ");
+    Serial.print(dryer.data.timestamp);
+    Serial.print(" d: ");
+    Serial.print(dryer.heaterPid.GetInput(), 2);
+    Serial.print(" at: ");
+    Serial.print(dryer.data.airTempCorrected, 2);
+    Serial.print(" hum: ");
+    Serial.print(dryer.data.airHumidity, 2);
+    Serial.print(" s: ");
+    Serial.print(dryer.data.setTemp);
+    Serial.print(" sh: ");
+    Serial.print(dryer.data.setHumidity);
+    Serial.print(" n: ");
+    Serial.print(dryer.data.ntcTemp, 2);
+    Serial.print(" sts: ");
+    Serial.print(uint8_t(storageState));
+    Serial.print(" ses: ");
+    Serial.print(uint8_t(servo.GetState()));
+    Serial.print(" tec: ");
+    Serial.print(temperatureCriteria);
+    Serial.print(" huc: ");
+    Serial.print(humidityCriteria);
+    Serial.print(" ha: ");
+    Serial.print(heatingAllowed);
+    Serial.println();
+    Serial.flush();
+#endif
 
     WDT_DISABLE();
 #endif
