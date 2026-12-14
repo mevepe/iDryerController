@@ -1667,37 +1667,50 @@ void storageFlow()
         }
     }
 
-    auto humidityCriteria = dryer.data.airHumidity >= dryer.data.setHumidity + HUMIDITY_HYSTERESIS;
-    auto temperatureCriteria = dryer.data.airTempCorrected <= dryer.data.setTemp - TEMP_HYSTERESIS && ACTIVATION_HYSTERESIS_MODE;
+    auto humidityCriteria = false;
+    auto temperatureCriteria = false;
 
-    if (storageState == StorageState::IDLE && (humidityCriteria || temperatureCriteria))
+    if (storageState == StorageState::IDLE)
     {
-        storageState = StorageState::HEATING;
+        humidityCriteria = dryer.data.airHumidity >= dryer.data.setHumidity + HUMIDITY_HYSTERESIS;
+        temperatureCriteria = dryer.data.airTempCorrected <= dryer.data.setTemp - TEMP_HYSTERESIS && ACTIVATION_HYSTERESIS_MODE;
 
-        heaterON();
+        if (humidityCriteria || temperatureCriteria)
+        {
+            storageState = StorageState::HEATING;
 
-        servo.Open();
+            heaterON();
+
+            servo.Open();
+        }
     }
 
-    humidityCriteria = dryer.data.airHumidity <= dryer.data.setHumidity;
-    temperatureCriteria = dryer.data.airTempCorrected >= dryer.data.setTemp;
-
-    if (storageState == StorageState::HEATING && temperatureCriteria && humidityCriteria)
+    if (storageState == StorageState::HEATING)
     {
-        storageState = StorageState::COOLDOWN;
+        humidityCriteria = dryer.data.airHumidity <= dryer.data.setHumidity;
+        temperatureCriteria = dryer.data.airTempCorrected >= dryer.data.setTemp;
 
-        heaterOFF();
+        if (temperatureCriteria && humidityCriteria)
+        {
+            storageState = StorageState::COOLDOWN;
 
-        servo.Close();
+            heaterOFF();
+
+            servo.Close();
+        }
     }
 
-    temperatureCriteria = dryer.data.ntcTemp <= dryer.data.airTempCorrected + TEMP_HYSTERESIS;
-
-    if (storageState == StorageState::COOLDOWN && temperatureCriteria)
+    if (storageState == StorageState::COOLDOWN)
     {
-        storageState = StorageState::IDLE;
+        temperatureCriteria = dryer.data.ntcTemp <= dryer.data.airTempCorrected + TEMP_HYSTERESIS;
+        humidityCriteria = false;
 
-        fanOFF();
+        if (temperatureCriteria)
+        {
+            storageState = StorageState::IDLE;
+
+            fanOFF();
+        }
     }
 
 #if ENABLE_REMOTE_LOGS && STORAGE_LOGS
