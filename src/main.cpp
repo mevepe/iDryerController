@@ -1004,8 +1004,6 @@ void storageStart()
 
     storageState = StorageState::IDLE;
 
-    heaterON();
-
     WDT_DISABLE();
 #else
     menuStart();
