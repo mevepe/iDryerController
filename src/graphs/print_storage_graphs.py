@@ -1,4 +1,3 @@
-from collections import defaultdict
 import os
 import re
 import glob
@@ -8,8 +7,13 @@ from pyqtgraph.Qt import QtCore, QtWidgets
 
 LOG_DIR = "src/logs"
 
-time_data = []
-s_data = []
+LOG_FIELDS = ("t", "st", "s", "n", "at", "sh", "hum", "tec", "huc", "ha", "sts", "ses")
+LOG_VALUE_PATTERN = re.compile(
+    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*):\s*"
+    r"(?P<value>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+)
+last_reported_invalid_rows = None
+last_data_available = None
 
 def find_latest_file():
     files = glob.glob(os.path.join(LOG_DIR, "*"))
@@ -43,75 +47,85 @@ def create_plot(title, row, col, x_label, y_label, x_units, y_units):
     return plot
 
 plot_air_temp = create_plot("Air Temperature", 0, 0, "time", "values", "mins", None)
-plot_air_hum = create_plot("Air Humidity", 1, 0, "time", "values", "mins", None)
+plot_air_hum = create_plot("Air Humidity", 0, 1, "time", "values", "mins", None)
 
-plot_criteria = create_plot("Criterias", 0, 1, "time", "values", "mins", None)
+plot_criteria = create_plot("Criterias", 1, 0, "time", "values", "mins", None)
 plot_state = create_plot("State", 1, 1, "time", "values", "mins", None)
 
-curve_air_target_temp = plot_air_temp.plot(pen=pg.mkPen({'color': "#00FFE1", width: 3}), name="Air target temp")
-curve_air_temp = plot_air_temp.plot(pen=pg.mkPen("#007289", width=3), name="Air temp")
-curve_air_target_hum = plot_air_hum.plot(pen=pg.mkPen("#FF5500", width=3), name="Air target hum")
-curve_air_hum = plot_air_hum.plot(pen=pg.mkPen("#853900", width=3), name="Air hum")
+plot_air_temp.setYRange(-0.1, 70)
+plot_air_hum.setYRange(-0.1, 40)
+plot_state.setYRange(-0.1, 6)
+plot_criteria.setYRange(-0.1, 3)
+
+curve_setpoint = plot_air_temp.plot(pen=pg.mkPen("#FF0000", width=3), name="Setpoint")
+curve_heater_temp = plot_air_temp.plot(pen=pg.mkPen("#850000", width=3), name="Heater temp")
+curve_air_target_temp = plot_air_temp.plot(pen=pg.mkPen("#00FFE1", width=3), name="Air target temp")
+curve_air_temp = plot_air_temp.plot(pen=pg.mkPen("#008071", width=3), name="Air temp")
+curve_air_target_hum = plot_air_hum.plot(pen=pg.mkPen("#FF00E1", width=3), name="Air target hum")
+curve_air_hum = plot_air_hum.plot(pen=pg.mkPen("#810072", width=3), name="Air hum")
 
 curve_temp_criteria = plot_criteria.plot(pen=pg.mkPen("#00FFE1", width=3), name="Temp criteria")
-curve_hum_criteria = plot_criteria.plot(pen=pg.mkPen("#FF5500", width=3), name="Hum criteria")
+curve_hum_criteria = plot_criteria.plot(pen=pg.mkPen("#FF00E1", width=3), name="Hum criteria")
 curve_heating_allowed = plot_criteria.plot(pen=pg.mkPen("#FF0000", width=3), name="Heater on")
-curve_storage_state = plot_state.plot(pen=pg.mkPen("#000000", width=3), name="Storage state")
-curve_servo_state = plot_state.plot(pen=pg.mkPen("#000000", width=3), name="Servo state")
+curve_storage_state = plot_state.plot(pen=pg.mkPen("#FF5100", width=3), name="Storage state")
+curve_servo_state = plot_state.plot(pen=pg.mkPen("#0066FF", width=3), name="Servo state")
 
 def update():
-    global time_data, s_data
+    global last_data_available, last_reported_invalid_rows
+
+    columns = {field: [] for field in LOG_FIELDS}
+    invalid_rows = 0
 
     try:
-        with open(log_file, "r") as f:
-          lines = f.readlines()
-          
-        lines = lines[1:-1]
-        
-        columns = defaultdict(list)
-        first_line = lines[0].strip().replace(":", "").split(" ")
-        columnsCount = len(first_line)
-
-        for lineIndex, line in enumerate(lines):
-          line_s = line.strip().replace(":", "").split(" ")
-          
-          if (len(line_s) != columnsCount):
-            continue
-        
-          row = defaultdict(float)
-          
-          try:
-            for columnIndex, value in enumerate(line_s):
-                if (columnIndex % 2 != 0):
+        with open(log_file, "r", encoding="utf-8", errors="replace") as log:
+            for line in log:
+                if not line.strip():
                     continue
-                
-                columnName = value
-                columnValue = float(line_s[columnIndex + 1])
-                
-                row[columnName] = columnValue
-                
-            for columnName, columnValue in row.items():
-                columns[columnName].append(columnValue)
-          except Exception as e:
-            print("line parse error at line", lineIndex, ":", e)
-            continue
-              
-        columns["t"] = np.array(columns["t"]) - columns["t"][0]
-        columns["t"] = columns["t"] / 1000.0 / 60.0
-        
-        curve_air_target_temp.setData(columns["t"], columns["s"])
-        curve_air_temp.setData(columns["t"], columns["at"])
-        curve_air_target_hum.setData(columns["t"], columns["sh"])
-        curve_air_hum.setData(columns["t"], columns["hum"])
-        
-        curve_temp_criteria.setData(columns["t"], columns["tec"])
-        curve_hum_criteria.setData(columns["t"], columns["huc"])
-        curve_heating_allowed.setData(columns["t"], columns["ha"])
-        curve_storage_state.setData(columns["t"], columns["sts"])
-        curve_servo_state.setData(columns["t"], columns["ses"])
 
-    except Exception as e:
-        print("read error:", e)
+                values = {
+                    match.group("name"): float(match.group("value"))
+                    for match in LOG_VALUE_PATTERN.finditer(line)
+                }
+                if any(field not in values for field in LOG_FIELDS):
+                    invalid_rows += 1
+                    continue
+
+                for field in LOG_FIELDS:
+                    columns[field].append(values[field])
+    except OSError as error:
+        print(f"Unable to read log file '{log_file}': {error}")
+        return
+
+    if invalid_rows != last_reported_invalid_rows:
+        if invalid_rows:
+            print(f"Skipped {invalid_rows} incomplete or malformed log rows")
+        last_reported_invalid_rows = invalid_rows
+
+    if not columns["t"]:
+        if last_data_available is not False:
+            print(f"No complete storage records found in '{log_file}'")
+        last_data_available = False
+        return
+
+    last_data_available = True
+    columns = {
+        field: np.asarray(values, dtype=float)
+        for field, values in columns.items()
+    }
+    columns["t"] = (columns["t"] - columns["t"][0]) / 1000.0 / 60.0
+
+    curve_air_target_temp.setData(columns["t"], columns["st"])
+    curve_setpoint.setData(columns["t"], columns["s"])
+    curve_heater_temp.setData(columns["t"], columns["n"])
+    curve_air_temp.setData(columns["t"], columns["at"])
+    curve_air_target_hum.setData(columns["t"], columns["sh"])
+    curve_air_hum.setData(columns["t"], columns["hum"])
+
+    curve_temp_criteria.setData(columns["t"], columns["tec"])
+    curve_hum_criteria.setData(columns["t"], columns["huc"] + 2.0)
+    curve_heating_allowed.setData(columns["t"], columns["ha"] + 4.0)
+    curve_storage_state.setData(columns["t"], columns["sts"])
+    curve_servo_state.setData(columns["t"], columns["ses"] + 3.0)
 
 update()
 
