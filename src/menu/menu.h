@@ -119,7 +119,7 @@ menuItem menuItems[] EEMEM = {
     {i37, DefMenu::SERVO_OFFSET, DefMenu::SETTINGS_SERVO, 0, 90, 0, NULL},
     {i38, DefMenu::SERVO_TEST, DefMenu::SETTINGS_SERVO, 0, 0, 0, &servoTest},
 #if SCALES_MODULE_NUM > 0
-    {i40, DefMenu::SCALES, DefMenu::NONE, 0, 0, 0, NULL},
+    {i40, DefMenu::SCALES, DefMenu::SETTINGS, 0, 0, 0, NULL},
     {i41, DefMenu::SCALES_COIL_1, DefMenu::SCALES, 0, 0, 0, NULL},
     {i42, DefMenu::COIL_1_TARA, DefMenu::SCALES_COIL_1, 0, 500, 0, NULL},
     {i43, DefMenu::COIL_1_INSTALLATION, DefMenu::SCALES_COIL_1, 0, 0, 0, setSpool1},
