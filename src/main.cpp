@@ -516,8 +516,8 @@ void displayPrintMode()
         auto isDrying = dryer.state == State::DRY;
 
         drawDuoHeader(printMenuItem(isDrying ? DefMenu::DRYING : DefMenu::STORAGE), dryer.data.setTemp, isDrying ? dryer.data.setTime : dryer.data.setHumidity, false, false);
-        drawElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp), false);
-        drawElement(printMenuItem(DefText::HEATER), optional_round(dryer.data.ntcTemp), optional_round(dryer.GetSetpoint()), false);
+        drawDuoElement(printMenuItem(DefText::AIR), optional_round(dryer.data.airTempCorrected), optional_round(dryer.data.airTemp), false, false);
+        drawDuoElement(printMenuItem(DefText::HEATER), optional_round(dryer.data.ntcTemp), optional_round(dryer.GetSetpoint()), false, false);
         drawElement(printMenuItem(DefText::HUMIDITY), optional_round(dryer.data.airHumidity), false, false);
     } while (oled.nextPage());
 
@@ -535,7 +535,7 @@ void displayPIDTuningScreen(PIDAutotuner &tuner)
 
         snprintf(val, sizeof(val), "P%1hu %02hu/%02hu", uint8_t(dryer.GetOutput() > 0.0f), tuner.getCycle(), AUTOPID_ATTEMPT);
 
-        drawDuoHeader(val, optional_round(dryer.data.ntcTemp), dryer.data.setTemp, true, false);
+        drawDuoHeader(val, optional_round(dryer.data.ntcTemp), dryer.data.setTemp, false, false);
         drawElement(printMenuItem(DefMenu::PID_KP), optional_round(tuner.getKp() * DEF_PID_KP_DIV), true, true);
         drawElement(printMenuItem(DefMenu::PID_KI), optional_round(tuner.getKi() * DEF_PID_KI_DIV), true, true);
         drawElement(printMenuItem(DefMenu::PID_KD), optional_round(tuner.getKd() * DEF_PID_KD_DIV), true, true);
@@ -1949,7 +1949,7 @@ void setSpool(uint8_t spool)
     oled.firstPage();
     do
     {
-        drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1), true, false);
+        drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1), false, false);
         drawElement(printMenuItem(DefText::SETUP), nullptr, false, false);
     } while (oled.nextPage());
 
