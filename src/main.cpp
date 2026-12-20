@@ -766,6 +766,28 @@ void loop()
     default:
         break;
     }
+
+#if ENABLE_REMOTE_LOGS && WEIGHT_LOGS && SCALES_MODULE_ENABLED
+    static unsigned long weightLogTimer = 0;
+    if (millis() - weightLogTimer >= 1000)
+    {
+        weightLogTimer = millis();
+        Serial.print(" t: ");
+        Serial.print(weightLogTimer);
+        for (uint8_t i = 0; i < SCALES_MODULE_NUM; i++)
+        {
+            Serial.print(" w");
+            Serial.print(i);
+            Serial.print(": ");
+            Serial.print(hx711Multi.getMassMulti(i));
+        }
+        Serial.print(" n: ");
+        Serial.print(dryer.data.ntcTemp, 2);
+        Serial.print(" at: ");
+        Serial.print(dryer.data.airTempCorrected, 2);
+        Serial.println();
+    }
+#endif
 }
 
 void controlsHandler(menuItem menu[], SubMenu *subMenu)
