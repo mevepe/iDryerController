@@ -1925,7 +1925,9 @@ void setSpool(uint8_t spool)
     do
     {
         drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1), false, false);
-        drawElement(printMenuItem(DefText::SETUP), nullptr, false, false);
+        drawElement(printMenuItem(DefText::PUT), nullptr, false, false);
+        drawElement(printMenuItem(DefText::WEIGHT), nullptr, false, false);
+        drawElement("1000", printMenuItem(DefText::GRAM), false, false);
     } while (oled.nextPage());
 
     smart_delay(1000);
@@ -1939,7 +1941,7 @@ void setSpool(uint8_t spool)
         {
             drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1), false, false);
             drawElement(printMenuItem(DefText::PUT), nullptr, false, false);
-            drawElement(printMenuItem(DefText::WEIGHT), nullptr, false, false); // TODO: DefText::WEIGHT 1000 DefText::GRAM
+            drawElement(printMenuItem(DefText::WEIGHT), nullptr, false, false);
             drawElement("", 10 - i, true, true);
         } while (oled.nextPage());
 
