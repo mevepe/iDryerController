@@ -22,6 +22,7 @@ private:
   byte GAIN;
   bool pinsConfigured;
   float ratio;
+  float calibration_mass = 0;
 
 public:
   int32_t zero_weight;
@@ -46,6 +47,7 @@ public:
   int32_t offsetGet();
   uint16_t median(uint16_t newValue);
   void setupGain();
+  void setCalibrationMass(float mass);
 };
 
 class HX711Multi
@@ -66,6 +68,8 @@ public:
   void offsetFirstSetMulti(uint8_t avg_size, uint8_t sensorNum);
   void tempOffsetSetMulti(uint8_t sensorNum, uint8_t temp, uint8_t avg_size);
   void zeroSetMulti(uint8_t avg_size, uint8_t sensorNum);
+  void setCalibrationMass(float mass);
+
   uint16_t tare[MAX_SENSORS];
   uint8_t sensorNum;
   uint8_t current_temperature;
@@ -81,6 +85,7 @@ private:
   uint8_t _bPin;
   uint8_t GAIN;
   bool pinsConfigured;
+  float calibration_mass = 0;
 
   uint16_t mass_filter[MAX_SENSORS][5];
 };

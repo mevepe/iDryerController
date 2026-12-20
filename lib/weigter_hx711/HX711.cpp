@@ -1,7 +1,6 @@
 #include <Arduino.h>
 #include "HX711.h"
 // #include <EEPROM.h>
-#define CALIBRATION_MASS 1000
 
 uint32_t zero_weight_eep[] EEMEM{
     0,
@@ -17,13 +16,11 @@ uint32_t offset_eep[] EEMEM{
 };
 
 uint32_t scale_temp_offset_table_eep[4][6] EEMEM = {
-  { 60, 70, 80, 90, 100, 110 },
-  { 60, 70, 80, 90, 100, 110 },
-  { 60, 70, 80, 90, 100, 110 },
-  { 60, 70, 80, 90, 100, 110 },
+    {60, 70, 80, 90, 100, 110},
+    {60, 70, 80, 90, 100, 110},
+    {60, 70, 80, 90, 100, 110},
+    {60, 70, 80, 90, 100, 110},
 };
-
-float calibration_mass = CALIBRATION_MASS;
 
 HX711Multi::HX711Multi(uint8_t numSensors, uint8_t dtPin, uint8_t sckPin, uint8_t aPin, uint8_t bPin)
 {
@@ -51,8 +48,6 @@ HX711Multi::HX711Multi(uint8_t numSensors, uint8_t dtPin, uint8_t sckPin, uint8_
   //   offset[i] = getOffset(i);
   // }
 }
-
-
 
 void HX711Multi::begin(byte gain)
 {
@@ -91,7 +86,6 @@ void HX711Multi::setupGainMulti(uint8_t sensorNum)
     digitalWrite(_sckPin, LOW);
   }
 }
-
 
 int16_t HX711Multi::readMassMulti()
 {
@@ -244,6 +238,11 @@ void HX711Multi::zeroSetMulti(uint8_t avg_size, uint8_t sensorNum)
   eeprom_write_dword(&zero_weight_eep[sensorNum], static_cast<uint32_t>(zero_weight));
 }
 
+void HX711Multi::setCalibrationMass(float mass)
+{
+  calibration_mass = mass;
+}
+
 HX711::HX711(byte output_pin, byte clock_pin)
 {
   CLOCK_PIN = clock_pin;
@@ -369,6 +368,11 @@ void HX711::setupGain()
     digitalWrite(CLOCK_PIN, HIGH);
     digitalWrite(CLOCK_PIN, LOW);
   }
+}
+
+void HX711::setCalibrationMass(float mass)
+{
+  calibration_mass = mass;
 }
 
 int32_t HX711::read()

@@ -262,6 +262,7 @@ pio run -e EEP -t fullclean -t uploadeep -t upload
 ********************/
 #define SCALES_MODULE_NUM 0
 
+#define SCALES_CALIBRATION_MASS 1000
 #define FILAMENT_SENSOR_ON                   //
 #define ALERT_MASS 100                       // Beep by buzzer when less than this amount of filament left
 #define FILAMENT_SENSOR_MASS 30              // [20 - 100] Send filament sensor signal (HIGH level) when less than this amount of filament left

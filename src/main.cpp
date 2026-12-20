@@ -705,6 +705,7 @@ void setup()
 #endif
 
 #if SCALES_MODULE_ENABLED
+    hx711Multi.setCalibrationMass(SCALES_CALIBRATION_MASS);
     hx711Multi.begin(128);
 #endif
 
@@ -1927,7 +1928,7 @@ void setSpool(uint8_t spool)
         drawHeader(printMenuItem(DefText::SPOOL), uint16_t(spool + 1), false, false);
         drawElement(printMenuItem(DefText::PUT), nullptr, false, false);
         drawElement(printMenuItem(DefText::WEIGHT), nullptr, false, false);
-        drawElement("1000", printMenuItem(DefText::GRAM), false, false);
+        drawElement(getValueAsString(SCALES_CALIBRATION_MASS), printMenuItem(DefText::GRAM), false, false);
     } while (oled.nextPage());
 
     smart_delay(1000);
